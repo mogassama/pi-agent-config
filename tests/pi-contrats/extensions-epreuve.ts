@@ -33,6 +33,16 @@
  * - `commande-a` (C6.2) : enregistre la commande `contrats-epreuve-a` ;
  * - `lancer` (M6.15) : lance `lancement.commande` sans argument, par son nom,
  *   avec les options déclarées (PATH préfixé, shell, octets ajoutés avant).
+ *
+ * Lot de solidification, C :
+ * - `options-prompt-guide` / `options-prompt-force` / `options-prompt-sans-ecriture` (C-a) :
+ *   `before_agent_start` consigne la forme des cinq champs de `systemPromptOptions` que lit
+ *   l'extension subagent, puis ajoute `marqueurGuide` à `toolGuidelines.read`, ou pose
+ *   `forceSystemPrompt = marqueurForce`, ou n'écrit rien ;
+ * - `fin-outil` (C-b) : consigne chaque `tool_execution_end` reçu (champs consommés) ;
+ * - `resultat-isError` (C-b) : `tool_result` de l'appel `resultatIsError` rend `isError: true`
+ *   en conservant le contenu reçu ;
+ * - `outil-erreur` (C-b) : outil `sondeerreur` dont `execute` rend `isError: true` sans lever.
  */
 import { readFileSync, appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -42,6 +52,9 @@ import { Type } from "typebox";
 
 type Scenario = {
   epreuves?: string[];
+  marqueurGuide?: string;
+  marqueurForce?: string;
+  resultatIsError?: string;
   horsRacine?: string;
   piAi?: string;
   cible?: string;
@@ -71,6 +84,89 @@ export default async function (pi: any) {
     pi.on("tool_result", (e: any) => {
       if (e?.toolName !== "write") return undefined;
       return { content: [...(e.content ?? []), { type: "text", text: scenario.ajoutToolResult }] };
+    });
+  }
+  if (epreuves.has("outil-task")) {
+    // C-a (C4.5) : un outil nommé task, enregistré et rendu actif par --tools, pour éprouver la clé
+    // toolGuidelines.task qu'écrit la production. Jamais appelé par les tours scriptés.
+    pi.registerTool({
+      name: "task",
+      label: "task (épreuve)",
+      description: "Outil de test : porte le nom de la primitive de délégation, sans effet.",
+      parameters: Type.Object({}),
+      async execute() {
+        return { content: [{ type: "text" as const, text: "épreuve" }], details: { epreuve: "outil-task" } };
+      },
+    });
+  }
+  if (epreuves.has("options-prompt-guide") || epreuves.has("options-prompt-guide-read") || epreuves.has("options-prompt-force") || epreuves.has("options-prompt-sans-ecriture")) {
+    pi.on("before_agent_start", (e: any) => {
+      const o = e?.systemPromptOptions;
+      const forme = (v: unknown): string => {
+        if (v === undefined) return "undefined";
+        if (v === null) return "null";
+        if (typeof v === "string") return "string";
+        if (Array.isArray(v)) return v.every((x) => typeof x === "string") ? "tableau-de-chaines" : "tableau";
+        if (typeof v === "object") {
+          const vals = Object.values(v as object);
+          if (vals.length === 0) return "objet-vide";
+          if (vals.every((x) => typeof x === "string")) return "objet-de-chaines";
+          if (vals.every((x) => Array.isArray(x) && x.every((y) => typeof y === "string"))) return "objet-de-tableaux-de-chaines";
+          return "objet";
+        }
+        return typeof v;
+      };
+      const champs = ["sections", "toolGuidelines", "forceSystemPrompt", "customPrompt", "selectedTools"];
+      consigner({ epreuve: "options-prompt", options: o === undefined ? "absent" : forme(o), champs: Object.fromEntries(champs.map((c) => [c, o == null || typeof o !== "object" || !(c in o) ? "absent" : forme(o[c])])), selectedTools: Array.isArray(o?.selectedTools) ? o.selectedTools : null });
+      if (o && typeof o === "object" && epreuves.has("options-prompt-guide")) {
+        // Écriture de production (index.ts) : toolGuidelines.task.
+        o.toolGuidelines = o.toolGuidelines ?? {};
+        o.toolGuidelines.task = [...(o.toolGuidelines.task ?? []), scenario.marqueurGuide];
+      }
+      if (o && typeof o === "object" && epreuves.has("options-prompt-guide-read")) {
+        // Complément seulement : même mécanisme sur read ; ne prouve rien pour task.
+        o.toolGuidelines = o.toolGuidelines ?? {};
+        o.toolGuidelines.read = [...(o.toolGuidelines.read ?? []), scenario.marqueurGuide];
+      }
+      if (o && typeof o === "object" && epreuves.has("options-prompt-force")) o.forceSystemPrompt = scenario.marqueurForce;
+      return undefined;
+    });
+  }
+  if (epreuves.has("fin-outil")) {
+    pi.on("tool_execution_end", (e: any) => {
+      const r = e?.result;
+      consigner({
+        epreuve: "fin-outil",
+        cles: e && typeof e === "object" ? Object.keys(e).sort() : null,
+        toolCallId: typeof e?.toolCallId === "string" ? e.toolCallId : null,
+        toolName: typeof e?.toolName === "string" ? e.toolName : null,
+        isError: e?.isError ?? "absent",
+        resultat: r === undefined ? "absent" : r === null ? "null" : typeof r,
+        resultatIsError: r && typeof r === "object" && "isError" in r ? r.isError : "absent",
+        contenu: Array.isArray(r?.content) ? r.content.map((c: any) => c?.type ?? null) : r && typeof r === "object" && "content" in r ? typeof r.content : "absent",
+        details: r && typeof r === "object" && "details" in r ? (r.details === null ? "null" : typeof r.details) : "absent",
+        // C4.6 : contenu structuré de result.details, tel que l'événement le porte (copie JSON).
+        detailsValeur: r && typeof r === "object" && r.details !== null && typeof r.details === "object" ? JSON.parse(JSON.stringify(r.details)) : null,
+      });
+      return undefined;
+    });
+  }
+  if (epreuves.has("outil-erreur")) {
+    // C-b : un outil dont execute rend un résultat portant isError: true, sans lever.
+    pi.registerTool({
+      name: "sondeerreur",
+      label: "sondeerreur (épreuve)",
+      description: "Outil de test : rend un résultat en erreur sans lever.",
+      parameters: Type.Object({}),
+      async execute() {
+        return { content: [{ type: "text" as const, text: "erreur rendue" }], details: { epreuve: "outil-erreur" }, isError: true };
+      },
+    });
+  }
+  if (epreuves.has("resultat-isError")) {
+    pi.on("tool_result", (e: any) => {
+      if (e?.toolCallId !== scenario.resultatIsError) return undefined;
+      return { content: Array.isArray(e?.content) ? e.content : [], isError: true };
     });
   }
   if (epreuves.has("prompt-marqueur") || epreuves.has("prompt-undefined")) {

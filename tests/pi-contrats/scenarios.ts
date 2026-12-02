@@ -109,6 +109,10 @@ export type Scenario = ScenarioFournisseur & {
   raisonBlocage?: string;
   ajoutToolResult?: string;
   marqueurPrompt?: string;
+  /** Lot de solidification, C-a et C-b : marqueurs et appel visé des épreuves. */
+  marqueurGuide?: string;
+  marqueurForce?: string;
+  resultatIsError?: string;
   lancement?: { commande: string; prefixePath?: string; shell?: boolean; modifier?: string };
   /** A1 : code, signal, stdout et stderr des lancements asynchrones consignés par le traceur. */
   sortiesFils?: boolean;
@@ -410,7 +414,6 @@ export function verifierC7(flux: any[], s: Scenario, cwd: string, rc: number | n
 export const SUMMARIZATION_SYSTEM_PROMPT =
   "You are a context summarization assistant. Your task is to read a conversation between a user and an AI assistant, then produce a structured summary following the exact format specified.\n\nDo NOT continue the conversation. Do NOT respond to any questions in the conversation. ONLY output the structured summary.";
 export const SUMMARIZATION_SYSTEM_PROMPT_SHA256 = "c464889dcfa60441e642f291445b49523f263e6fb2725d0c25075543a2ec3f8f";
-export const CHUNK_RESUME = "dist/bundle/chunks/chunk-7YM6BE7Y.js";
 
 /**
  * Simulateur python3 de C2.7 (K6). Il consigne l'appel réel `-c` (script remplacé par son
@@ -2993,4 +2996,239 @@ export const CONTRE_EPREUVES_A: ContreEpreuveA[] = [
   { id: "C6.2/piege-evalue", execution: "C6.2", clause: "C6.2", attendu: "violé", cibles: ["C6.2/piege-evalue"], alterer: (o) => { o.transpiles!.push(`${o.agentDir}/${PIEGE_C6_2.relatif}`); } },
   { id: "C6.8/skill", execution: "C6.8", clause: "C6.8", attendu: "violé", cibles: ["C6.8/skill"], alterer: (o) => { const a = fournisseurAppel(o, 0); a.systemes = [...a.systemes, { index: 99, cles: ["role", "content"], content: PIEGE_SKILL_C6_8 }]; } },
   { id: "C6.8/contexte", execution: "C6.8", clause: "C6.8", attendu: "violé", cibles: ["C6.8/contexte"], alterer: (o) => { const a = fournisseurAppel(o, 0); a.systemes = [...a.systemes, { index: 99, cles: ["role", "content"], content: PIEGE_AGENTS_C6_8 }]; } },
+];
+
+// ── Lot de solidification, étape C : contrats C4.5 (item C-a), C4.6 (item C-b) et C2.13 (item C-d) ──────────────────────────────────
+// Liste distincte des 27 exécutions historiques, qui restent inchangées. Qualifiant sur 0.86.0 seul.
+
+export const MARQUEUR_C_A_GUIDE = "MARQUEUR-C-A-GUIDE : règle d'épreuve pour task";
+export const MARQUEUR_C_A_GUIDE_READ = "MARQUEUR-C-A-GUIDE-READ : règle d'épreuve pour read (complément)";
+export const MARQUEUR_C_A_FORCE = "MARQUEUR-C-A-FORCE : prompt système forcé d'épreuve";
+/** Formes attendues des cinq champs de `systemPromptOptions` que lit ou écrit l'extension subagent (C-a). */
+export const FORMES_C_A: Record<string, string[]> = {
+  sections: ["objet-vide", "objet-de-chaines"],
+  toolGuidelines: ["objet-vide", "objet-de-tableaux-de-chaines"],
+  forceSystemPrompt: ["undefined", "string"],
+  customPrompt: ["undefined", "string"],
+  selectedTools: ["tableau-de-chaines"],
+};
+/** C-a : task enregistré (épreuve outil-task) et actif (--tools) ; l'écriture porte sur toolGuidelines.task, comme la production. */
+export const C_A_GUIDE: Scenario = { nom: "c-a-guide-task", prompt: "réponds", outils: "read,ls,grep,find,task", tours: [{ texte: "vu" }], usage: USAGE, contextWindow: 100000, epreuves: ["outil-task", "options-prompt-guide"], marqueurGuide: MARQUEUR_C_A_GUIDE };
+export const C_A_FORCE: Scenario = { ...C_A_GUIDE, nom: "c-a-force", epreuves: ["outil-task", "options-prompt-force"], marqueurGuide: undefined, marqueurForce: MARQUEUR_C_A_FORCE };
+/** Contre-épreuve réelle : configuration identique (task enregistré et actif), sans l'écriture. */
+export const C_A_SANS: Scenario = { ...C_A_GUIDE, nom: "c-a-b-sans-ecriture-task", epreuves: ["outil-task", "options-prompt-sans-ecriture"] };
+/** Complément seulement (hors preuve de task) : même mécanisme sur read. */
+export const C_A_GUIDE_READ: Scenario = { nom: "c-a-guide-read", prompt: "réponds", outils: "read,ls,grep,find", tours: [{ texte: "vu" }], usage: USAGE, contextWindow: 100000, epreuves: ["options-prompt-guide-read"], marqueurGuide: MARQUEUR_C_A_GUIDE_READ };
+
+function consignationsCA(o: ObservationsMesure): any[] {
+  return o.sonde.filter((x) => x.t === "epreuve" && x.epreuve === "options-prompt");
+}
+/** C-a, un verdict par champ consommé : forme admise, absence ou type incorrect violés. */
+export function verifierCAFormes(o: ObservationsMesure): Verdict[] {
+  const c = consignationsCA(o);
+  return Object.keys(FORMES_C_A).map((champ) => {
+    const e = nouveauxEcarts();
+    if (c.length < 1) exiger(e, `C4.5/${champ}/capture`, false, "indéterminé", "aucune consignation de before_agent_start");
+    else for (const [i, x] of c.entries()) {
+      const f = x?.champs?.[champ];
+      exiger(e, `C4.5/${champ}`, FORMES_C_A[champ].includes(f), "violé", `consignation ${i} : ${champ} = ${f}, attendu ${FORMES_C_A[champ].join(" ou ")}`, `consignation ${i} : ${champ} ${f}`);
+    }
+    return conclure(`C4.5/${champ}`, e, c.length);
+  });
+}
+/** C-a : effet de l'écriture de `toolGuidelines.task` sur le prompt reçu, task enregistré et actif (règle rendue une fois). */
+export function verifierCAGuide(o: ObservationsMesure): Verdict {
+  return effetGuide(o, "task", MARQUEUR_C_A_GUIDE, "C4.5/effet-toolGuidelines");
+}
+/** Complément : même effet sur read. Clause distincte ; ne vaut pas pour task. */
+export function verifierCAGuideRead(o: ObservationsMesure): Verdict {
+  return effetGuide(o, "read", MARQUEUR_C_A_GUIDE_READ, "C4.5/complement-read");
+}
+function effetGuide(o: ObservationsMesure, outilCle: string, marqueur: string, clause: string): Verdict {
+  const e = nouveauxEcarts();
+  const p = promptRecu(o, 0, e, clause);
+  const sel = consignationsCA(o)[0]?.selectedTools;
+  // Précondition : l'outil de la clé est actif. Sinon l'absence d'effet ne dit rien de la clé : indéterminé.
+  if (!Array.isArray(sel) || !sel.includes(outilCle)) exiger(e, `${clause}/${outilCle}-actif`, false, "indéterminé", `${outilCle} absent des outils sélectionnés consignés`);
+  if (p !== null) exiger(e, clause, compter(p, marqueur) === 1, "violé", `marqueur de règle ${compter(p, marqueur)} fois dans le prompt reçu`, `règle écrite dans toolGuidelines.${outilCle} rendue une fois dans le prompt reçu`);
+  return conclure(clause, e, p === null ? 0 : 1);
+}
+/** C-a : effet de l'écriture de `forceSystemPrompt` : le prompt reçu est exactement le texte forcé. */
+export function verifierCAForce(o: ObservationsMesure): Verdict {
+  const e = nouveauxEcarts();
+  const p = promptRecu(o, 0, e, "C4.5/effet-forceSystemPrompt");
+  if (p !== null) exiger(e, "C4.5/effet-forceSystemPrompt", p === MARQUEUR_C_A_FORCE, "violé", `prompt reçu (${p.length} car.) ≠ texte forcé ; marqueur ${p.includes("MARQUEUR-C-A-FORCE") ? "présent" : "absent"}`, "prompt reçu = texte forcé exact");
+  return conclure("C4.5/effet-forceSystemPrompt", e, p === null ? 0 : 1);
+}
+
+// C-b : champs de tool_execution_end consommés par le dépôt — toolCallId (index.ts), type et toolName
+// (dispatch, test-command), isError et result.content (test-command), result.details (dispatch, submit).
+export const C_B: Scenario = {
+  nom: "c-b-fin-outil",
+  prompt: "exécute",
+  outils: "read,bash,sondeerreur",
+  tours: [
+    outil("b1", "bash", { command: "printf ok" }),
+    outil("b2", "bash", { command: "exit 3" }),
+    outil("b3", "bash", { command: "printf modifie" }),
+    outil("b4", "sondeerreur", {}),
+    { texte: "fin" },
+  ],
+  usage: USAGE,
+  contextWindow: 100000,
+  epreuves: ["fin-outil", "resultat-isError", "outil-erreur"],
+  resultatIsError: "b3",
+};
+/**
+ * Référence comportementale de 0.86.0 pour le sens de `isError` (C-b), relevée en bac sur 0.86.0
+ * (observations de construction du 30-11, déclarées dans L-C) avant la campagne :
+ * - exécution réussie (b1) : `false` ; sortie non nulle (b2) : `true` ;
+ * - gestionnaire `tool_result` rendant `isError: true` sur une exécution réussie (b3) : l'événement et
+ *   le flux portent `true`, `result.isError` est absent ;
+ * - outil dont `execute` rend `isError: true` sans lever (b4) : l'événement et le flux portent la valeur
+ *   `outilErreurEvenement`, `result.isError` vaut `outilErreurResultat` (le cas de task en C2.9).
+ */
+export const REF_C_B = { succes: false, echec: true, modifieEvenement: true, modifieResultat: "absent", outilErreurEvenement: false, outilErreurResultat: true } as const;
+/**
+ * Référence de `result.details` (C4.6), relevée sur 0.86.0 (REF-C de L-C, C-b) : b4 fournit volontairement
+ * un details structuré, qui doit être présent, de cette forme exacte, et apparié entre flux et événement ;
+ * b1 et b3 n'en portent pas (absent ou undefined) ; b2 (sortie non nulle de bash) porte un objet. Aucune
+ * présence universelle n'est imposée.
+ */
+export const REF_C_B_DETAILS: Record<string, "absent" | "objet" | Record<string, unknown>> = { b1: "absent", b2: "objet", b3: "absent", b4: { epreuve: "outil-erreur" } };
+/** Forme normalisée d'un details : "absent" (clé absente ou undefined), "null", type primitif, ou l'objet lui-même. */
+function formeDetails(present: boolean, v: unknown): unknown {
+  if (!present || v === undefined) return "absent";
+  if (v === null) return "null";
+  if (typeof v === "object" && !Array.isArray(v)) return v;
+  return Array.isArray(v) ? "tableau" : typeof v;
+}
+function detailsConforme(attendu: "absent" | "objet" | Record<string, unknown>, f: unknown): boolean {
+  if (attendu === "absent") return f === "absent";
+  if (attendu === "objet") return f !== null && typeof f === "object";
+  return f !== null && typeof f === "object" && JSON.stringify(f) === JSON.stringify(attendu);
+}
+const finsCB = (o: ObservationsMesure) => o.sonde.filter((x) => x.t === "epreuve" && x.epreuve === "fin-outil");
+/** C-b/champs : chaque fin d'outil du flux porte les champs consommés, avec leur forme. */
+export function verifierCBChamps(o: ObservationsMesure): Verdict {
+  const e = nouveauxEcarts();
+  for (const id of ["b1", "b2", "b3", "b4"]) {
+    const r = resultatDe(o, id);
+    if (r.length !== 1) { exiger(e, `C4.6/champs/${id}`, false, "indéterminé", `${r.length} tool_execution_end ${id} dans le flux`); continue; }
+    const x = r[0];
+    exiger(e, "C4.6/champs/toolName", x.toolName === (id === "b4" ? "sondeerreur" : "bash"), "violé", `${id} : toolName ${x.toolName}`);
+    exiger(e, "C4.6/champs/isError", typeof x.isError === "boolean", "violé", `${id} : isError ${typeof x.isError}`);
+    exiger(e, "C4.6/champs/content", Array.isArray(x.result?.content) && x.result.content.every((c: any) => c?.type === "text"), "violé", `${id} : result.content non tableau de text`, `${id} : champs consommés présents`);
+  }
+  const ev = finsCB(o);
+  if (ev.length !== 4) exiger(e, "C4.6/champs/evenement", false, "indéterminé", `${ev.length} événements tool_execution_end consignés`);
+  else for (const x of ev) exiger(e, "C4.6/champs/evenement", typeof x.toolCallId === "string" && typeof x.toolName === "string" && typeof x.isError === "boolean" && Array.isArray(x.contenu), "violé", `événement ${x.toolCallId} : champs ${JSON.stringify({ id: typeof x.toolCallId, nom: x.toolName, isError: typeof x.isError, contenu: x.contenu })}`, `événement ${x.toolCallId} : champs présents`);
+  // result.details : attente propre à chaque cas (REF_C_B_DETAILS), dans le flux et dans l'événement, et appariement.
+  for (const id of ["b1", "b2", "b3", "b4"]) {
+    const r = resultatDe(o, id);
+    const x = ev.find((y) => y.toolCallId === id);
+    // Flux non unique ou événements non relevés : indéterminé. Quatre événements dont aucun ne porte cet id : l'écart
+    // est déjà violé par la clause des champs de l'événement ; l'appariement de details n'est alors pas jugé.
+    if (r.length !== 1 || ev.length !== 4) { exiger(e, `C4.6/champs/details/${id}`, false, "indéterminé", `${id} : fin d'outil manquante (flux ${r.length}, événements ${ev.length})`); continue; }
+    if (!x) { exiger(e, "C4.6/champs/details/evenement", false, "violé", `${id} : aucun événement consigné sous cet identifiant`); continue; }
+    const res = r[0].result;
+    const fFlux = formeDetails(res !== null && typeof res === "object" && "details" in res, res?.details);
+    const fEv = x.details === "absent" || x.details === "undefined" ? "absent" : x.details === "object" ? (x.detailsValeur ?? "objet-non-consigne") : x.details;
+    const att = REF_C_B_DETAILS[id];
+    const txt = (f: unknown) => (typeof f === "string" ? f : JSON.stringify(f));
+    exiger(e, "C4.6/champs/details/flux", detailsConforme(att, fFlux), "violé", `${id} : details du flux ${txt(fFlux)}, référence ${txt(att)}`);
+    exiger(e, "C4.6/champs/details/evenement", detailsConforme(att, fEv), "violé", `${id} : details de l'événement ${txt(fEv)}, référence ${txt(att)}`);
+    if (typeof att === "object") exiger(e, "C4.6/champs/details/appariement", JSON.stringify(fFlux) === JSON.stringify(fEv), "violé", `${id} : details du flux ${txt(fFlux)} ≠ événement ${txt(fEv)}`, `${id} : details structuré présent, conforme et apparié`);
+  }
+  return conclure("C4.6/champs", e, 4);
+}
+/** C-b/isError : sens de isError (flux et événement) et relation au résultat, contre la référence 0.86.0. */
+export function verifierCBIsError(o: ObservationsMesure): Verdict {
+  const e = nouveauxEcarts();
+  const flux = (id: string) => { const r = resultatDe(o, id); return r.length === 1 ? r[0] : null; };
+  const ev = (id: string) => finsCB(o).find((x) => x.toolCallId === id) ?? null;
+  const b1 = flux("b1"), b2 = flux("b2"), b3 = flux("b3"), b4 = flux("b4"), e1 = ev("b1"), e2 = ev("b2"), e3 = ev("b3"), e4 = ev("b4");
+  if (!b1 || !b2 || !b3 || !b4 || !e1 || !e2 || !e3 || !e4) { exiger(e, "C4.6/isError/capture", false, "indéterminé", "fin d'outil manquante (flux ou événement)"); return conclure("C4.6/isError", e, 0); }
+  exiger(e, "C4.6/isError/succes", b1.isError === REF_C_B.succes && e1.isError === REF_C_B.succes, "violé", `succès : flux ${b1.isError}, événement ${e1.isError}, référence ${REF_C_B.succes}`, "succès conforme");
+  exiger(e, "C4.6/isError/echec", b2.isError === REF_C_B.echec && e2.isError === REF_C_B.echec, "violé", `échec : flux ${b2.isError}, événement ${e2.isError}, référence ${REF_C_B.echec}`, "échec conforme");
+  exiger(e, "C4.6/isError/modifie-evenement", e3.isError === REF_C_B.modifieEvenement && b3.isError === REF_C_B.modifieEvenement, "violé", `résultat rendu en erreur par tool_result : événement ${e3.isError}, flux ${b3.isError}, référence ${REF_C_B.modifieEvenement}`, "isError de l'événement conforme à la référence");
+  exiger(e, "C4.6/isError/modifie-resultat", e3.resultatIsError === REF_C_B.modifieResultat, "violé", `résultat rendu en erreur par tool_result : result.isError ${e3.resultatIsError}, référence ${REF_C_B.modifieResultat}`, "result.isError conforme à la référence");
+  exiger(e, "C4.6/isError/outil-erreur-evenement", e4.isError === REF_C_B.outilErreurEvenement && b4.isError === REF_C_B.outilErreurEvenement, "violé", `résultat isError rendu par execute : événement ${e4.isError}, flux ${b4.isError}, référence ${REF_C_B.outilErreurEvenement}`, "isError de l'événement conforme à la référence (résultat en erreur rendu par l'outil)");
+  exiger(e, "C4.6/isError/outil-erreur-resultat", e4.resultatIsError === REF_C_B.outilErreurResultat, "violé", `résultat isError rendu par execute : result.isError ${e4.resultatIsError}, référence ${REF_C_B.outilErreurResultat}`, "result.isError conforme à la référence");
+  return conclure("C4.6/isError", e, 4);
+}
+
+// C-d : refus d'un submit invalide — par pi (schéma) ou par l'enveloppe (approbation sous risque ouvert).
+export const C_D_PI: Scenario = { ...C2_12_B, nom: "c-d-refus-pi" };
+export const C_D_ENV: Scenario = {
+  ...C2_12,
+  nom: "c-d-refus-enveloppe",
+  tours: [outil("u1", "submit", { status: "ok", summary: "revue", findings: [], verdict: "approved", files_reviewed: [], open_risks: ["risque d'épreuve C-d"], top_priority: null, tooling: [] }), { texte: "fin" }],
+  // Seule variable complémentaire admise (K1) : le rôle. L'enveloppe refuse une approbation qui porte de nouveaux risques ouverts.
+  envDeclare: { PI_SUBAGENT_ROLE: "reviewer" },
+};
+/** C-d/refus-pi : schéma invalide refusé par pi ; aucun refus structuré de l'enveloppe. */
+export function verifierCDPi(o: ObservationsMesure): Verdict {
+  const e = nouveauxEcarts();
+  const u = resultatDe(o, "u1");
+  if (u.length !== 1) exiger(e, "C2.13/refus-pi/capture", false, "indéterminé", `${u.length} résultat(s) u1`);
+  else {
+    const t = texteResultat(u[0]);
+    exiger(e, "C2.13/refus-pi/message", u[0].isError === true && t.includes('Validation failed for tool "submit"'), "violé", `u1 isError=${u[0].isError}, texte ${JSON.stringify(t.slice(0, 80))}`, "refus de schéma par pi");
+    exiger(e, "C2.13/refus-pi/sans-enveloppe", !(u[0].result?.details && typeof u[0].result.details === "object" && "refus" in u[0].result.details), "violé", "details.refus présent : refus de l'enveloppe", "aucun refus structuré de l'enveloppe");
+  }
+  return conclure("C2.13/refus-pi", e, u.length);
+}
+/** C-d/refus-enveloppe : schéma valide, refus structuré de l'enveloppe, sans message de validation de pi. */
+export function verifierCDEnveloppe(o: ObservationsMesure): Verdict {
+  const e = nouveauxEcarts();
+  const u = resultatDe(o, "u1");
+  if (u.length !== 1) exiger(e, "C2.13/refus-enveloppe/capture", false, "indéterminé", `${u.length} résultat(s) u1`);
+  else {
+    const t = texteResultat(u[0]);
+    const refus = u[0].result?.details?.refus;
+    exiger(e, "C2.13/refus-enveloppe/structure", refus && refus.code === "REVIEW_APPROVED_WITH_OPEN_RISKS" && refus.new_open_risks === 1, "violé", `details.refus ${JSON.stringify(refus ?? null).slice(0, 120)}`, "refus structuré de l'enveloppe");
+    exiger(e, "C2.13/refus-enveloppe/pas-pi", !t.includes("Validation failed"), "violé", "message de validation de pi présent", "aucun refus de schéma par pi");
+  }
+  return conclure("C2.13/refus-enveloppe", e, u.length);
+}
+
+export const EXECUTIONS_C: Execution[] = [
+  { id: "C-a.guide", nature: "nominal", scenario: C_A_GUIDE, description: "C-a : forme des cinq champs ; écriture de toolGuidelines.task (task enregistré et actif) rendue dans le prompt reçu", verifier: (o) => [...verifierCAFormes(o), verifierCAGuide(o)], attendus: sat([...Object.keys(FORMES_C_A).map((c) => `C4.5/${c}`), "C4.5/effet-toolGuidelines"]) },
+  { id: "C-a.guide-read", nature: "nominal", scenario: C_A_GUIDE_READ, description: "C-a, complément hors preuve de task : écriture de toolGuidelines.read rendue", verifier: (o) => [verifierCAGuideRead(o)], attendus: sat(["C4.5/complement-read"]) },
+  { id: "C-a.force", nature: "nominal", scenario: C_A_FORCE, description: "C-a : forme des cinq champs, forceSystemPrompt rendu tel quel", verifier: (o) => [...verifierCAFormes(o), verifierCAForce(o)], attendus: sat([...Object.keys(FORMES_C_A).map((c) => `C4.5/${c}`), "C4.5/effet-forceSystemPrompt"]) },
+  { id: "C-b", nature: "nominal", scenario: C_B, description: "C-b : champs consommés de tool_execution_end et sens de isError", verifier: (o) => [verifierCBChamps(o), verifierCBIsError(o)], attendus: sat(["C4.6/champs", "C4.6/isError"]) },
+  { id: "C-d.pi", nature: "nominal", scenario: C_D_PI, description: "C-d : submit hors schéma refusé par pi", verifier: (o) => [verifierCDPi(o)], attendus: sat(["C2.13/refus-pi"]) },
+  { id: "C-d.enveloppe", nature: "nominal", scenario: C_D_ENV, description: "C-d : approbation portant un nouveau risque ouvert, refusée par l'enveloppe", verifier: (o) => [verifierCDEnveloppe(o)], attendus: sat(["C2.13/refus-enveloppe"]) },
+];
+export const CONTRE_EPREUVES_C_REELLES: Execution[] = [
+  { id: "C-a.guide/b-sans-ecriture", nature: "contre-épreuve", nominal: "C-a.guide", scenario: C_A_SANS, description: "même configuration (task enregistré et actif), sans l'écriture de toolGuidelines.task : la règle n'apparaît pas", verifier: (o) => [verifierCAGuide(o)], attendus: { "C4.5/effet-toolGuidelines": "violé" }, vise: "C4.5/effet-toolGuidelines" },
+];
+const premierCA = (o: ObservationsMesure) => consignationsCA(o)[0];
+/** Retire un texte de toutes les chaînes d'une structure (contenu et sections des messages system relevés). */
+function retirerTexte(v: any, t: string): void {
+  if (Array.isArray(v)) v.forEach((x, i) => (typeof x === "string" ? (v[i] = x.split(t).join("")) : retirerTexte(x, t)));
+  else if (v && typeof v === "object") for (const k of Object.keys(v)) typeof v[k] === "string" ? (v[k] = v[k].split(t).join("")) : retirerTexte(v[k], t);
+}
+export const CONTRE_EPREUVES_C_A: ContreEpreuveA[] = [
+  ...Object.keys(FORMES_C_A).map((c) => ({ id: `C4.5/${c}/absent`, execution: "C-a.guide", clause: `C4.5/${c}`, attendu: "violé" as Etat, cibles: [`C4.5/${c}`], alterer: (o: ObservationsMesure) => { premierCA(o).champs[c] = "absent"; } })),
+  ...Object.keys(FORMES_C_A).map((c) => ({ id: `C4.5/${c}/type`, execution: "C-a.guide", clause: `C4.5/${c}`, attendu: "violé" as Etat, cibles: [`C4.5/${c}`], alterer: (o: ObservationsMesure) => { premierCA(o).champs[c] = "number"; } })),
+  { id: "C4.5/effet-toolGuidelines/retire", execution: "C-a.guide", clause: "C4.5/effet-toolGuidelines", attendu: "violé", cibles: ["C4.5/effet-toolGuidelines"], alterer: (o) => { retirerTexte(o.fournisseur.find((x) => x.appel === 0).systemes, MARQUEUR_C_A_GUIDE); } },
+  { id: "C4.5/effet-toolGuidelines/task-inactif", execution: "C-a.guide", clause: "C4.5/effet-toolGuidelines", attendu: "indéterminé", cibles: ["C4.5/effet-toolGuidelines/task-actif"], alterer: (o) => { premierCA(o).selectedTools = premierCA(o).selectedTools.filter((t: string) => t !== "task"); } },
+  { id: "C4.5/effet-force/altere", execution: "C-a.force", clause: "C4.5/effet-forceSystemPrompt", attendu: "violé", cibles: ["C4.5/effet-forceSystemPrompt"], alterer: (o) => { const s = o.fournisseur.find((x) => x.appel === 0).systemes; s[0].content = `${s[0].content}\n`; } },
+  { id: "C4.6/champs/content", execution: "C-b", clause: "C4.6/champs", attendu: "violé", cibles: ["C4.6/champs/content"], alterer: (o) => { resultatDe(o, "b1")[0].result.content = "ok"; } },
+  { id: "C4.6/champs/toolCallId", execution: "C-b", clause: "C4.6/champs", attendu: "violé", cibles: ["C4.6/champs/evenement"], alterer: (o) => { finsCB(o)[0].toolCallId = null; } },
+  { id: "C4.6/champs/details/flux-supprime", execution: "C-b", clause: "C4.6/champs", attendu: "violé", cibles: ["C4.6/champs/details/flux"], alterer: (o) => { delete resultatDe(o, "b4")[0].result.details; } },
+  { id: "C4.6/champs/details/evenement-supprime", execution: "C-b", clause: "C4.6/champs", attendu: "violé", cibles: ["C4.6/champs/details/evenement"], alterer: (o) => { const x = finsCB(o).find((y) => y.toolCallId === "b4"); x.details = "absent"; x.detailsValeur = null; } },
+  { id: "C4.6/champs/details/mauvais-type", execution: "C-b", clause: "C4.6/champs", attendu: "violé", cibles: ["C4.6/champs/details/flux"], alterer: (o) => { resultatDe(o, "b4")[0].result.details = "outil-erreur"; } },
+  { id: "C4.6/champs/details/contenu", execution: "C-b", clause: "C4.6/champs", attendu: "violé", cibles: ["C4.6/champs/details/flux", "C4.6/champs/details/appariement"], alterer: (o) => { resultatDe(o, "b4")[0].result.details = { epreuve: "autre" }; } },
+  { id: "C4.6/isError/succes", execution: "C-b", clause: "C4.6/isError", attendu: "violé", cibles: ["C4.6/isError/succes"], alterer: (o) => { resultatDe(o, "b1")[0].isError = true; } },
+  { id: "C4.6/isError/echec", execution: "C-b", clause: "C4.6/isError", attendu: "violé", cibles: ["C4.6/isError/echec"], alterer: (o) => { finsCB(o).find((x) => x.toolCallId === "b2").isError = !REF_C_B.echec; } },
+  { id: "C4.6/isError/modifie-evenement", execution: "C-b", clause: "C4.6/isError", attendu: "violé", cibles: ["C4.6/isError/modifie-evenement"], alterer: (o) => { finsCB(o).find((x) => x.toolCallId === "b3").isError = !REF_C_B.modifieEvenement; } },
+  { id: "C4.6/isError/modifie-resultat", execution: "C-b", clause: "C4.6/isError", attendu: "violé", cibles: ["C4.6/isError/modifie-resultat"], alterer: (o) => { finsCB(o).find((x) => x.toolCallId === "b3").resultatIsError = true; } },
+  { id: "C4.6/isError/outil-erreur-evenement", execution: "C-b", clause: "C4.6/isError", attendu: "violé", cibles: ["C4.6/isError/outil-erreur-evenement"], alterer: (o) => { finsCB(o).find((x) => x.toolCallId === "b4").isError = !REF_C_B.outilErreurEvenement; } },
+  { id: "C4.6/isError/outil-erreur-resultat", execution: "C-b", clause: "C4.6/isError", attendu: "violé", cibles: ["C4.6/isError/outil-erreur-resultat"], alterer: (o) => { finsCB(o).find((x) => x.toolCallId === "b4").resultatIsError = "absent"; } },
+  { id: "C2.13/refus-pi/enveloppe", execution: "C-d.pi", clause: "C2.13/refus-pi", attendu: "violé", cibles: ["C2.13/refus-pi/sans-enveloppe"], alterer: (o) => { const r = resultatDe(o, "u1")[0].result; r.details = { ...(r.details ?? {}), refus: { code: "REVIEW_APPROVED_WITH_OPEN_RISKS" } }; } },
+  { id: "C2.13/refus-enveloppe/sans-refus", execution: "C-d.enveloppe", clause: "C2.13/refus-enveloppe", attendu: "violé", cibles: ["C2.13/refus-enveloppe/structure"], alterer: (o) => { delete resultatDe(o, "u1")[0].result.details.refus; } },
+  { id: "C2.13/refus-enveloppe/pi", execution: "C-d.enveloppe", clause: "C2.13/refus-enveloppe", attendu: "violé", cibles: ["C2.13/refus-enveloppe/pas-pi"], alterer: (o) => { resultatDe(o, "u1")[0].result.content = [{ type: "text", text: 'Validation failed for tool "submit"' }]; } },
 ];

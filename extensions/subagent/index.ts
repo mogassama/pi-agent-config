@@ -173,7 +173,8 @@ import {
 import { aggregateFanout, streakOf } from "../../subagent-only/fanout.js";
 import { openReviewBoundary } from "../../subagent-only/review-boundary.js";
 import { BUNDLE_FILES, bundleRoot, type Perimetre } from "../../subagent-only/role-rules.js";
-import { OUTILS_LECTURE_NATIFS, provenanceNativeLecture, type OutilConnu } from "../../subagent-only/pi-adapt.js";
+import { OUTILS_LECTURE_NATIFS, PAQUET_PI, PI_IDENTITE_QUALIFIEE, provenanceNativeLecture, type OutilConnu } from "../../subagent-only/pi-adapt.js";
+import { etablirIdentitePi } from "../../subagent-only/identite-pi.js";
 import { serialize, STATUS_KEY } from "../../subagent-only/run-state.js";
 import { terminalite, unitesTerminales, type Terminalite } from "../../subagent-only/terminal.js";
 import {
@@ -4758,7 +4759,35 @@ function refusDeComposition(): string {
   return `${REFUS_DELEGATION_NON_COMPOSEE}\nCause : ${COMPOSITION.raison}.`;
 }
 
+/**
+ * O1-4 (C-e) : ce qui désigne le chargeur réel, relevé au chargement de l'extension — le script principal
+ * du processus et la pile de l'appel de chargement. Rien de déclaré (variable, réglage) n'y entre.
+ */
+let CHARGEMENT: { argv1: string | undefined; pile: string } = { argv1: undefined, pile: "" };
+
+/** Refus de délégation et d'intégration quand l'installation qui charge le runtime n'est pas l'identité qualifiée. */
+function refusIdentitePi() {
+  const e = etablirIdentitePi({
+    argv1: CHARGEMENT.argv1,
+    pile: CHARGEMENT.pile,
+    paquet: PAQUET_PI,
+    identite: { chemin: join(AGENT_DIR, PI_IDENTITE_QUALIFIEE.fichier), sha256: PI_IDENTITE_QUALIFIEE.sha256, version: PI_IDENTITE_QUALIFIEE.version },
+  });
+  if (e.ok) return undefined;
+  return {
+    content: [{ type: "text" as const, text: `Delegation and integration are closed: the pi installation running this session is not the qualified ${PI_IDENTITE_QUALIFIEE.version} installation (${e.raison}).` }],
+    details: { profil: { outcome: "blocked" as const, code: "PI_NON_QUALIFIE", raison: e.raison } },
+    isError: true,
+  };
+}
+
 export default function (pi: ExtensionAPI) {
+  {
+    const limite = Error.stackTraceLimit;
+    Error.stackTraceLimit = 64;
+    CHARGEMENT = { argv1: process.argv[1], pile: new Error().stack ?? "" };
+    Error.stackTraceLimit = limite;
+  }
   const agents = loadAgents(join(SELF_DIR, "agents"));
   PI_API = pi as unknown as typeof PI_API;
 
@@ -5251,6 +5280,13 @@ export default function (pi: ExtensionAPI) {
             isError: true,
           };
         }
+        /*
+         * O1-4 (C-e), immédiatement après : l'installation de pi qui charge réellement ce runtime doit
+         * être l'identité qualifiée, entière. Sinon, ni délégation ni intégration (gel, fusion) — avant
+         * la file, la composition, tout registre et tout effet.
+         */
+        const refusPi = refusIdentitePi();
+        if (refusPi) return refusPi;
         // Q-P2-4, immédiatement après : la délégation de l'exécution courante doit être composée.
         if (!compositionEtablie()) {
           return {

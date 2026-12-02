@@ -437,7 +437,8 @@
         "C4.3",
         "C2.5",
         "C2.6",
-        "C2.9"
+        "C2.9",
+        "C4.5"
       ],
       "testOnly": false,
       "fichiers": [
@@ -543,11 +544,14 @@
     {
       "type": "evenement",
       "nom": "tool_execution_end",
-      "statut": "hors-couche",
-      "raison": "seul abonné extensions/subagent, exclu de la qualification C2.9 (K2) : enregistrement et effet non qualifiés sous le stimulus retenu ; le flux tool_execution_end des enfants relève de C7.5, pas de cet événement",
+      "statut": "sous-contrat",
+      "contrats": [
+        "C4.6"
+      ],
       "testOnly": false,
       "fichiers": [
-        "extensions/subagent/index.ts"
+        "extensions/subagent/index.ts",
+        "tests/pi-contrats/extensions-epreuve.ts"
       ]
     },
     {
@@ -558,7 +562,8 @@
         "C4.2",
         "C2.4",
         "C2.5",
-        "C2.11"
+        "C2.11",
+        "C4.6"
       ],
       "testOnly": false,
       "fichiers": [
@@ -632,6 +637,7 @@
       "nom": "tool_execution_end",
       "statut": "dans-la-couche",
       "contrats": [
+        "C4.6",
         "C7.5"
       ],
       "testOnly": false,
@@ -1154,7 +1160,10 @@
       "contrats": [
         "C2.9",
         "C2.12",
-        "C3.2"
+        "C3.2",
+        "C4.6",
+        "C2.13",
+        "C4.5"
       ],
       "testOnly": false,
       "fichiers": [
@@ -2104,8 +2113,18 @@
       "analyse": "non-analyse"
     },
     {
+      "fichier": "tests/pi-contrats/arrets.test.ts",
+      "role": "arrêts obligatoires de diagnostiquer (journal réseau exigé), exécuteur synthétique, hors du balayage de bin/test-guards",
+      "analyse": "balaye"
+    },
+    {
       "fichier": "tests/pi-contrats/contrats.test.ts",
       "role": "contrats C1 à C8, hors du balayage de bin/test-guards",
+      "analyse": "balaye"
+    },
+    {
+      "fichier": "tests/pi-contrats/demande-traceur.test.ts",
+      "role": "adaptation T2 (a) : nature et appelant des demandes vues par le crochet resolve, programme synthétique, hors du balayage de bin/test-guards",
       "analyse": "balaye"
     },
     {
@@ -2124,6 +2143,11 @@
       "analyse": "balaye"
     },
     {
+      "fichier": "tests/pi-contrats/generer-identite-arbre.ts",
+      "role": "diagnostic seulement : identité d'une version publiée sans shrinkwrap, depuis un arbre gelé épinglé ; NON QUALIFIANT",
+      "analyse": "balaye"
+    },
+    {
       "fichier": "tests/pi-contrats/generer-identite.ts",
       "role": "dérive les manifestes depuis les tarballs épinglés",
       "analyse": "balaye"
@@ -2134,6 +2158,11 @@
       "analyse": "balaye"
     },
     {
+      "fichier": "tests/pi-contrats/hors-ligne.test.ts",
+      "role": "mode hors ligne (Q-N1) : lecture des attestations du surveillant et arrêts de diagnostiquer, exécuteur synthétique, hors du balayage de bin/test-guards",
+      "analyse": "balaye"
+    },
+    {
       "fichier": "tests/pi-contrats/identite-0.86.0.json",
       "role": "identité 0.86.0 : paquets, versions, empreintes, manifestes",
       "analyse": "non-analyse"
@@ -2141,6 +2170,11 @@
     {
       "fichier": "tests/pi-contrats/identite-0.99.0.json",
       "role": "identité de la contre-épreuve 0.99.0",
+      "analyse": "non-analyse"
+    },
+    {
+      "fichier": "tests/pi-contrats/identite-1.7.0.json",
+      "role": "identité du diagnostic 1.7.0 (arbre gelé) ; NON QUALIFIANT",
       "analyse": "non-analyse"
     },
     {
@@ -2164,6 +2198,16 @@
       "analyse": "balaye"
     },
     {
+      "fichier": "tests/pi-contrats/pi-1.7.0.lock.json",
+      "role": "verrou figé de l'arbre 1.7.0 du diagnostic ; NON QUALIFIANT",
+      "analyse": "non-analyse"
+    },
+    {
+      "fichier": "tests/pi-contrats/requetes-jiti.test.ts",
+      "role": "adaptation T2 (a) : épreuves synthétiques de l'exception de requête jiti à trace-node-hors, hors du balayage de bin/test-guards",
+      "analyse": "balaye"
+    },
+    {
       "fichier": "tests/pi-contrats/scenarios.ts",
       "role": "stimuli et observations attendues, une entrée par clause",
       "analyse": "balaye"
@@ -2176,6 +2220,11 @@
     {
       "fichier": "tests/pi-contrats/substituer-harnais.mjs",
       "role": "crochet du seul contrôle de lecteur R3 (témoin et mutant), adjugé par 00f81424",
+      "analyse": "balaye"
+    },
+    {
+      "fichier": "tests/pi-contrats/temoin-t2.ts",
+      "role": "adaptation T2 (a) : témoin C6.2 et contre-épreuves sur la capture réelle ; lance pi par l'instrument",
       "analyse": "balaye"
     },
     {
@@ -2226,7 +2275,7 @@
     },
     {
       "id": "Q7-non-analyses",
-      "texte": "bin/pi-contrats, tests/pi-contrats/falsifier.sh et les deux identités JSON sont déclarés à l'outillage sans être analysés par cette grammaire (Q7)."
+      "texte": "bin/pi-contrats, tests/pi-contrats/falsifier.sh, les identités JSON (0.86.0, 0.99.0, 1.7.0) et le verrou pi-1.7.0.lock.json sont déclarés à l'outillage sans être analysés par cette grammaire (Q7)."
     },
     {
       "id": "Q8-multiplicite",
@@ -2243,6 +2292,10 @@
     {
       "id": "q3-etoile",
       "texte": "Un import étoile reste enregistré ; il ne vaut pas qualification de tous les exports du paquet (Q2)."
+    },
+    {
+      "id": "C-c-session-tree",
+      "texte": "session_tree (événement, hors couche) : non déclenché en -p --mode json sur le banc des contrats, ni sous 0.86.0 ni sous 1.7.0 (diagnostic D, sonde c, 52 exécutions). Limite de ce banc, non une impossibilité générale : aucun contrat ne l'établit ; la preuve reste H22."
     }
   ]
 }

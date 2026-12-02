@@ -17,7 +17,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { builtinModules } from "node:module";
-import { accessSync, constants, statSync } from "node:fs";
+import { accessSync, constants, lstatSync, statSync } from "node:fs";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { Indetermine, Refus, candidats, ignorer, paquetDe, refuser, resoudreNode, resoudrePi, sha256, verifierIdentiteDeclaree, verifierInstallation, type CibleNode, type CiblePi, type RapportIdentite } from "./identite.ts";
 import { capturerPiReel, construire, differences, inventaire, verifierIsolement, type Inventaire, type Isolement } from "./isolement.ts";
 import { PIEGE_C6_2, C2_11 as C2_11_S, C2_12 as C2_12_S, CONTRE_EPREUVES_A, CONTRE_EPREUVES_REELLES, EXECUTIONS_NOMINALES, EXCLUSIONS_C2, POINTS_C2, SCOPE_C2_11, type ContreEpreuveA, type EntreeCwd, type Execution, type Simulateur } from "./scenarios.ts";
-import { CHUNK_RESUME, ERREUR_FOURNISSEUR, IMAGE, KEEP_RECENT_TOKENS_K9, MESURES_PREALABLES, NOMINAL, REDEFINITION_READ, SUBMIT, SUMMARIZATION_SYSTEM_PROMPT, SUMMARIZATION_SYSTEM_PROMPT_SHA256, TEMOINS, VIRTUELS, verifierC2_7, verifierC2_8, verifierC3, verifierC3_2, verifierC7, verifierC8_2, type ObservationsMesure, type Scenario, type Verdict } from "./scenarios.ts";
+import { ERREUR_FOURNISSEUR, IMAGE, KEEP_RECENT_TOKENS_K9, MESURES_PREALABLES, NOMINAL, REDEFINITION_READ, SUBMIT, SUMMARIZATION_SYSTEM_PROMPT, SUMMARIZATION_SYSTEM_PROMPT_SHA256, TEMOINS, VIRTUELS, verifierC2_7, verifierC2_8, verifierC3, verifierC3_2, verifierC7, verifierC8_2, type ObservationsMesure, type Scenario, type Verdict } from "./scenarios.ts";
 import type { Identite } from "./generer-identite.ts";
 
 export const VERSION_QUALIFIEE = "0.86.0";
@@ -123,6 +123,14 @@ export type SimulateurPose = { nom: string; chemin: string; reel: string; sha256
 const IDENTITES_JSON_EPINGLEES = new Map<string, string>([
   ["0.86.0", "13ab33ab7f8eef55d7d51b78dcbce229c33302051d097013f8364f667c6e4f5f"],
   ["0.99.0", "848d9a75ba96845943dd6a950514c92ceb5eaf4747695ff9606615b2fd50a079"],
+  // Diagnostic (lot de solidification, D), NON QUALIFIANT : identité d'arbre gelé.
+  ["1.7.0", "a8e11f028137533173a6c84e58f49c8f7bc0078140aaad388524090a5edd6c5c"],
+]);
+
+/** Générateurs admis, par le chemin que l'identité déclare ; tout autre chemin est refusé. */
+const GENERATEURS_ADMIS = new Map<string, string>([
+  ["tests/pi-contrats/generer-identite.ts", "generer-identite.ts"],
+  ["tests/pi-contrats/generer-identite-arbre.ts", "generer-identite-arbre.ts"],
 ]);
 
 export function lireIdentite(
@@ -162,7 +170,9 @@ export function tenter(o: Options): Tentative {
       o.identite ?? join(ICI, `identite-${version}.json`),
       version,
     );
-    verifierIdentiteDeclaree(identite, join(ICI, "generer-identite.ts"));
+    const generateur = GENERATEURS_ADMIS.get(identite.generateur?.chemin ?? "");
+    if (!generateur) refuser("M2.9", `générateur déclaré non admis : ${identite.generateur?.chemin}`);
+    verifierIdentiteDeclaree(identite, join(ICI, generateur));
     t.pi = resoudrePi(o.pathOperateur, identite);
     t.node = resoudreNode(o.pathOperateur, identite);
     t.identite = verifierInstallation(t.pi.racine, identite);
@@ -234,6 +244,17 @@ export function tenter(o: Options): Tentative {
       extensionsSha: Object.fromEntries(argv.filter((_, i) => argv[i - 1] === "-e").map((f) => [f, existsSync(f) ? sha256(readFileSync(f)) : "absent"])),
       ...(s.gitIdentite ? { git: { avant: compteGit(iso), apres: null } } : {}),
     };
+    // Adaptation T2 : manifeste du candidat (frontière subagent-only de la copie isolée), relevé avant lancement.
+    const manifesteCandidat: Record<string, string> = {};
+    const frontiere = join(iso.chemins.candidat, "subagent-only");
+    const releverFrontiere = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const f = join(d, e.name);
+        if (e.isDirectory()) releverFrontiere(f);
+        else if (e.isFile()) manifesteCandidat[relative(frontiere, f).split(sep).join("/")] = sha256(readFileSync(f));
+      }
+    };
+    if (existsSync(frontiere)) releverFrontiere(frontiere);
     t.lancee = true;
     const r = spawnSync(t.node.reel, argv, { cwd, env, input: "", encoding: "utf8", timeout: o.delaiMs ?? 120000, maxBuffer: 64 * 1024 * 1024 });
     t.releves.inventaireApres = inventaireCwd(iso.chemins.cwd);
@@ -252,10 +273,12 @@ export function tenter(o: Options): Tentative {
     writeFileSync(join(iso.chemins.obs, "stdout.jsonl"), r.stdout ?? "");
     writeFileSync(join(iso.chemins.obs, "stderr.txt"), r.stderr ?? "");
     t.brutes = lireBrutes(t);
-    t.contexte = { pi: t.pi, identite, chemins: iso.chemins, argv, virtuels: o.virtuels ?? VIRTUELS, simulateurs: t.simulateurs };
+    t.contexte = { pi: t.pi, identite, chemins: iso.chemins, argv, virtuels: o.virtuels ?? VIRTUELS, simulateurs: t.simulateurs, manifesteCandidat };
     const r2 = analyserCaptures(t.brutes, t.contexte);
     t.captures = r2.captures;
     t.constats.push(...r2.constats);
+    // C-f : rattachement du prompt de résumé au fichier effectivement chargé.
+    if (s.resume) t.constats.push(...constatsK9(t.brutes.trace, t.pi.racine, s.resume.systemPrompt));
     if (s.reprise) reprendre(t, s, iso, argv, env, cwd, o.delaiMs);
   } catch (e) {
     if (e instanceof Refus || e instanceof Indetermine) t.refus = e;
@@ -433,7 +456,7 @@ function verifierOptionnels(node: CibleNode, pi: CiblePi, env: Record<string, st
 
 export type EvenementJiti = { forme: string; ids: string[]; texte: string };
 export type Captures = {
-  node: { evenements: number; fils: number[]; chargements: number; resolutions: number; echecs: Array<{ spec: string; code: string }>; horsInstallation: string[]; verifies: number; enveloppes: any };
+  node: { evenements: number; fils: number[]; chargements: number; resolutions: number; echecs: Array<{ spec: string; code: string }>; horsInstallation: string[]; verifies: number; enveloppes: any; requetesJiti?: string[] };
   jiti: { evenements: EvenementJiti[]; transpiles: string[]; virtuels: string[]; natifs: string[]; application: number; stderrJiti: number };
   aveugles: { lectures: any[]; dlopen: any[]; workers: any[]; fils: any[]; data: string[] };
   flux: any[];
@@ -448,7 +471,16 @@ export type Captures = {
 /** Les quatre canaux lus après une exécution, tels quels, et stdout/stderr de l'enfant. */
 export type Brutes = { stdout: string; stderr: string; trace: string; sonde: string; fournisseur: string; simulateurs?: Record<string, string>; sessions?: Record<string, string> };
 /** Ce que l'analyse doit savoir de la tentative. */
-export type Contexte = { pi: CiblePi; identite: Identite; chemins: Isolement["chemins"]; argv: string[]; virtuels: string[]; simulateurs?: SimulateurPose[] };
+export type Contexte = {
+  pi: CiblePi;
+  identite: Identite;
+  chemins: Isolement["chemins"];
+  argv: string[];
+  virtuels: string[];
+  simulateurs?: SimulateurPose[];
+  /** Adaptation T2 : empreintes des fichiers de `subagent-only/` de la copie isolée, relevées avant lancement. */
+  manifesteCandidat?: Record<string, string>;
+};
 
 /** Grammaire du journal de jiti 2.7.0 (`debug()` de `dist/jiti.cjs`). Une forme inconnue est indéterminée. */
 const GRAMMAIRE: Array<[string, RegExp]> = [
@@ -535,13 +567,75 @@ function lireBrutes(t: Tentative): Brutes {
   return { stdout: t.stdout ?? "", stderr: t.stderr ?? "", trace: lire(env.PI_CONTRATS_TRACE), sonde: lire(env.PI_CONTRATS_SONDE), fournisseur: lire(env.PI_CONTRATS_FOURNISSEUR), simulateurs, sessions };
 }
 
-/** K9 : le prompt système de résumé déclaré est celui du bundle identifié (empreinte et présence dans le chunk vérifié). */
-function verifierPromptResume(racine: string, texte: string): void {
+/**
+ * K9, avant lancement (lot de solidification, C-f) : le texte déclaré est le texte épinglé, et au moins
+ * un fichier de `dist/` le porte. Rend ces fichiers (chemins relatifs à la racine) ; aucun n'est tenu
+ * pour actif ici : le rattachement au chemin d'exécution se juge après lancement (`constatsK9`).
+ * Absent : empêchement déclaré (Error), jamais une conformité.
+ */
+export function verifierPromptResume(racine: string, texte: string): string[] {
   if (texte !== SUMMARIZATION_SYSTEM_PROMPT || sha256(texte) !== SUMMARIZATION_SYSTEM_PROMPT_SHA256) {
     throw new Error("prompt système de résumé déclaré différent du texte épinglé");
   }
-  const chunk = readFileSync(join(racine, CHUNK_RESUME), "utf8");
-  if (!chunk.includes(texte)) throw new Error(`prompt système de résumé absent de ${CHUNK_RESUME}`);
+  const porteurs = fichiersDist(racine).filter((f) => readFileSync(join(racine, f), "utf8").includes(texte));
+  if (porteurs.length === 0) throw new Error("prompt système de résumé absent de dist/ : K9 empêché");
+  return porteurs;
+}
+
+/** Fichiers .js et .mjs de `dist/`, chemins relatifs à la racine, triés. */
+function fichiersDist(racine: string): string[] {
+  const sortie: string[] = [];
+  const marcher = (d: string) => {
+    for (const e of readdirSync(join(racine, d), { withFileTypes: true })) {
+      const rel = join(d, e.name);
+      if (e.isDirectory()) marcher(rel);
+      else if (e.isFile() && /\.(?:m?js|cjs)$/.test(e.name)) sortie.push(rel.split(sep).join("/"));
+    }
+  };
+  if (existsSync(join(racine, "dist"))) marcher("dist");
+  return sortie.sort();
+}
+
+/** Première phrase du prompt épinglé : marque d'un fichier qui définit un prompt de résumé, intact ou non. */
+export const MARQUE_PROMPT_RESUME = SUMMARIZATION_SYSTEM_PROMPT.slice(0, SUMMARIZATION_SYSTEM_PROMPT.indexOf("."));
+
+/**
+ * K9, après lancement (C-f) : le prompt réellement utilisé est rattaché au chemin d'exécution éprouvé.
+ * Fichiers chargés de l'installation (événements `load` de la trace) qui portent la marque du prompt :
+ * - un seul, et il porte le texte épinglé entier → aucun constat ;
+ * - un chargé porte la marque sans le texte entier (prompt actif altéré, même si une copie intacte
+ *   inactive subsiste) → INVALIDE k9-prompt-actif ;
+ * - aucun chargé ne porte la marque (non rattaché) → INVALIDE k9-prompt-actif ;
+ * - plusieurs chargés portent le texte entier (ambigu) → INDETERMINE k9-prompt-actif.
+ * L'égalité du prompt reçu par le fournisseur scripté (I2) reste jugée à part, inchangée.
+ */
+export function constatsK9(trace: string, racine: string, texte: string): Constat[] {
+  const charges = new Set<string>();
+  for (const l of trace.split("\n")) {
+    if (!l) continue;
+    let e: any;
+    try {
+      e = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    if (e?.t !== "load" || typeof e.url !== "string" || !e.url.startsWith("file://")) continue;
+    let f: string;
+    try {
+      f = realpathSync(fileURLToPath(e.url));
+    } catch {
+      continue;
+    }
+    const r = realpathSync(racine);
+    if (f.startsWith(r + sep)) charges.add(relative(r, f).split(sep).join("/"));
+  }
+  const marques = [...charges].sort().filter((f) => readFileSync(join(racine, f), "utf8").includes(MARQUE_PROMPT_RESUME));
+  const entiers = marques.filter((f) => readFileSync(join(racine, f), "utf8").includes(texte));
+  const alteres = marques.filter((f) => !entiers.includes(f));
+  if (alteres.length) return [{ id: "k9-prompt-actif", etat: "INVALIDE", detail: `prompt de résumé chargé altéré : ${alteres.join(", ")}` }];
+  if (entiers.length === 0) return [{ id: "k9-prompt-actif", etat: "INVALIDE", detail: "aucun fichier chargé ne porte le prompt de résumé : non rattaché à l'exécution" }];
+  if (entiers.length > 1) return [{ id: "k9-prompt-actif", etat: "INDETERMINE", detail: `prompt de résumé chargé depuis plusieurs fichiers : ${entiers.join(", ")}` }];
+  return [];
 }
 
 /**
@@ -567,6 +661,56 @@ function poserSimulateurs(s: Scenario, bin: string, node: CibleNode): Simulateur
 }
 
 /**
+ * Adaptation T2, option (a) : une résolution hors de l'installation n'est admise que comme requête `require.resolve`
+ * du jiti contrôlé, et seulement si toutes les preuves sont réunies : demande de nature require.resolve ; appelant
+ * dont le chemin réel est le `jiti.cjs` de l'installation, à l'empreinte de l'identité épinglée ; cible dans la copie
+ * isolée, sous `subagent-only/`, à l'empreinte du manifeste du candidat relevé avant lancement ; transpilation
+ * du même fichier par le jiti contrôlé, attestée dans la même trace et dans le même fil, antérieure ou ultérieure à
+ * la requête (arrêt H6) ; aucun `load` de ce fichier dans toute la trace. Chemins
+ * réels comparés. La première preuve absente ou incohérente est le motif du refus.
+ */
+export function admettreRequeteJiti(r: any, ev: any[], contexte: Pick<Contexte, "pi" | "identite" | "chemins" | "manifesteCandidat">): { admis: boolean; motif: string } {
+  const refus = (m: string) => ({ admis: false, motif: m });
+  const reel = (f: string): string | null => {
+    try {
+      return realpathSync(f);
+    } catch {
+      return null;
+    }
+  };
+  const d = r?.demande;
+  if (!d || typeof d !== "object") return refus("demande non attribuée (champ absent)");
+  if (d.nature !== "require.resolve") return refus(`demande de nature ${String(d.nature)}, non require.resolve`);
+  if (typeof d.appelant !== "string") return refus("appelant de require.resolve indéterminé");
+  const jiti = join(contexte.pi.racine, "node_modules", "jiti", "dist", "jiti.cjs");
+  const jitiReel = reel(jiti);
+  const appelantReel = reel(d.appelant);
+  if (!jitiReel || appelantReel !== jitiReel) return refus(`appelant ${d.appelant} différent du jiti contrôlé`);
+  const attenduJiti = contexte.identite.paquets["node_modules/jiti"]?.fichiers["dist/jiti.cjs"];
+  if (!attenduJiti || sha256(readFileSync(jitiReel)) !== attenduJiti) return refus("jiti.cjs absent de l'identité ou différent de son empreinte");
+  const f = cheminFichier(String(r.url));
+  const cible = f ? reel(f) : null;
+  if (!cible) return refus("cible illisible");
+  const frontiere = reel(join(contexte.chemins.candidat, "subagent-only"));
+  if (!frontiere || !cible.startsWith(frontiere + sep)) return refus(`cible hors de la frontière subagent-only de la copie isolée : ${cible}`);
+  const rel = relative(frontiere, cible).split(sep).join("/");
+  const attendu = contexte.manifesteCandidat?.[rel];
+  if (!attendu) return refus(`cible absente du manifeste du candidat : subagent-only/${rel}`);
+  if (sha256(readFileSync(cible)) !== attendu) return refus(`cible différente du manifeste du candidat : subagent-only/${rel}`);
+  const transpile = ev.find((c) => {
+    if (c?.t !== "console" || c.th !== r.th || typeof c.seq !== "number") return false;
+    if (typeof c.origine !== "string" || reel(c.origine) !== jitiReel) return false;
+    const j = analyserJiti(String(c.texte));
+    return j?.forme === "transpile" && typeof j.ids[1] === "string" && reel(j.ids[1]) === cible;
+  });
+  if (!transpile) return refus(`Aucune transpilation du fichier par le jiti contrôlé dans le même fil. (subagent-only/${rel}, fil ${r.th})`);
+  const charge = ev.find((c) => c?.t === "load" && typeof c.url === "string" && cheminFichier(c.url) !== null && reel(cheminFichier(c.url)!) === cible);
+  if (charge) return refus(`chargement par Node du même fichier (load, fil ${charge.th}, n° ${charge.seq})`);
+  const quand = transpile.seq < r.seq ? "antérieure" : "ultérieure";
+  return { admis: true, motif: `requête require.resolve du jiti contrôlé admise : subagent-only/${rel} (fil ${r.th} n° ${r.seq} ; transpilation ${quand} n° ${transpile.seq} ; aucun load ; empreinte du manifeste du candidat)` };
+}
+
+/**
  * Analyse des captures. Pure sur ses entrées, sauf la relecture des fichiers chargés
  * pour les comparer au manifeste ; les contre-épreuves l'appellent sur des captures altérées.
  */
@@ -575,7 +719,7 @@ export function analyserCaptures(b: Brutes, ctx: Contexte): { captures: Captures
   const releve = releveur(constats);
   const invalider = (id: string, d: string) => releve(id, "INVALIDE", d);
   const indeterminer = (id: string, d: string) => releve(id, "INDETERMINE", d);
-  const { pi, identite, chemins } = ctx;
+  const { pi, identite, chemins, manifesteCandidat } = ctx;
 
   // Toute ligne non vide illisible, dans l'un des quatre canaux, rend la mesure indéterminée.
   const parser = (texte: string, canal: string): any[] => {
@@ -621,9 +765,15 @@ export function analyserCaptures(b: Brutes, ctx: Contexte): { captures: Captures
   }
 
   // ── Voie Node : chaque résolution vers un fichier reste dans l'installation contrôlée ──
+  // Adaptation T2 (option (a)) : seule exception, une requête require.resolve du jiti contrôlé, établie par
+  // toutes les preuves de `admettreRequeteJiti` ; sinon le refus est maintenu, motif consigné.
+  const requetesJiti: string[] = [];
   for (const r of ev.filter((e) => e.t === "resolve")) {
     const f = cheminFichier(r.url);
-    if (f && !paquetDe(pi.racine, f, identite)) invalider("trace-node-hors", `résolution par Node hors de l'installation contrôlée : ${r.url}`);
+    if (!f || paquetDe(pi.racine, f, identite)) continue;
+    const a = admettreRequeteJiti(r, ev, { pi, identite, chemins, manifesteCandidat });
+    if (a.admis) requetesJiti.push(a.motif);
+    else invalider("trace-node-hors", `résolution par Node hors de l'installation contrôlée : ${r.url} — exception de requête jiti refusée : ${a.motif}`);
   }
 
   // ── Voie Node : chaque chargement dans l'ensemble contrôlé ──
@@ -776,6 +926,7 @@ export function analyserCaptures(b: Brutes, ctx: Contexte): { captures: Captures
         horsInstallation,
         verifies,
         enveloppes: ev.find((e) => e.th === 0 && e.t === "enveloppes") ?? null,
+        requetesJiti,
       },
       jiti: { evenements, transpiles, virtuels, natifs, application, stderrJiti },
       aveugles: { lectures, dlopen, workers, fils: filsProc, data },
@@ -850,11 +1001,61 @@ function installation(path: string): { pi: CiblePi; prefixe: string; dossiersPi:
 }
 
 /** Copie de l'installation (liens conservés) ; rend le PATH qui la désigne. */
-function copierInstallation(path: string, dest: string, alterer: (racine: string) => void): string {
+/**
+ * Paquet esbuild de la plateforme active, pour les stimuli M2.10 et M2.18/esbuild. L'identité épinglée
+ * doit déclarer une seule entrée `node_modules/@esbuild/*` optionnelle dont les listes os et cpu désignent
+ * positivement la plateforme et l'architecture effectives, sans l'exclure ; la copie jetable doit la porter
+ * (répertoire ordinaire, sans lien, `bin/esbuild` fichier ordinaire), et leurs chemins réels doivent être leurs
+ * chemins attendus sous la racine réelle de la copie (aucun composant parent lié). Sélection absente, ambiguë ou
+ * invalide : stimulus non constituable, levé avant toute altération. Les autres paquets de plateforme sont ignorés.
+ */
+export function paquetEsbuildActif(identite: Identite, racine: string, copie: string, stimulus: string): { cle: string; dir: string; bin: string; empreinte: string } {
+  const os = process.platform, cpu = process.arch;
+  const vise = (liste: string[] | undefined, v: string) => !!liste && liste.includes(v) && !liste.includes(`!${v}`);
+  const elus = Object.entries(identite.paquets).filter(
+    ([k, p]) => k.startsWith("node_modules/@esbuild/") && !!p.optionnel_plateforme && vise(p.optionnel_plateforme.os, os) && vise(p.optionnel_plateforme.cpu, cpu),
+  );
+  if (elus.length !== 1) throw new Error(`stimulus ${stimulus} non constituable : ${elus.length} paquet(s) esbuild déclaré(s) pour ${os}/${cpu} dans l'identité (un seul attendu)`);
+  const [cle, p] = elus[0];
+  const empreinte = p.fichiers["bin/esbuild"];
+  if (!empreinte) throw new Error(`stimulus ${stimulus} non constituable : ${cle}/bin/esbuild non déclaré dans l'identité`);
+  const dir = join(racine, cle);
+  const bin = join(dir, "bin", "esbuild");
+  let sd, sb;
+  try {
+    sd = lstatSync(dir);
+    sb = lstatSync(bin);
+  } catch {
+    throw new Error(`stimulus ${stimulus} non constituable : ${cle} absent de la copie de l'installation`);
+  }
+  if (!sd.isDirectory() || sd.isSymbolicLink() || !sb.isFile() || sb.isSymbolicLink()) throw new Error(`stimulus ${stimulus} non constituable : ${cle} lié ou non ordinaire dans la copie de l'installation`);
+  verifierSousCopie(copie, dir, stimulus);
+  verifierSousCopie(copie, bin, stimulus);
+  return { cle, dir, bin, empreinte };
+}
+
+/**
+ * Chemin d'un stimulus dans la copie jetable : son chemin réel doit être son chemin lexical rapporté à la racine
+ * réelle de la copie. Un composant lié (parent compris) qui résout ailleurs, ou un chemin irrésoluble, rend le
+ * stimulus non constituable, avant toute écriture ou tout retrait.
+ */
+export function verifierSousCopie(copie: string, chemin: string, stimulus: string): void {
+  const rel = relative(copie, chemin);
+  let reel: string, attendu: string;
+  try {
+    attendu = join(realpathSync(copie), rel);
+    reel = realpathSync(chemin);
+  } catch {
+    throw new Error(`stimulus ${stimulus} non constituable : chemin irrésoluble dans la copie de l'installation : ${rel}`);
+  }
+  if (rel.startsWith("..") || reel !== attendu) throw new Error(`stimulus ${stimulus} non constituable : ${rel} résout hors de son chemin attendu dans la copie (${reel})`);
+}
+
+function copierInstallation(path: string, dest: string, alterer: (racine: string, copie: string) => void): string {
   const { pi, prefixe, dossiersPi } = installation(path);
   cpSync(prefixe, dest, { recursive: true, verbatimSymlinks: true });
   const racine = join(dest, relative(prefixe, pi.racine));
-  alterer(racine);
+  alterer(racine, dest);
   return [join(dest, relative(prefixe, dirname(pi.chemin))), cheminsSans(path, dossiersPi)].join(delimiter);
 }
 
@@ -984,14 +1185,20 @@ export function stimuli(): Stimulus[] {
         })),
     },
     {
-      // esbuild/bin/esbuild lié vers une copie extérieure des octets du binaire de la plateforme.
+      // esbuild/bin/esbuild lié vers une copie extérieure des octets du binaire du paquet de la plateforme active
+      // (sélection par l'identité, empreinte vérifiée avant la copie).
       // Le lien npm .bin/esbuild, qui viserait la même cible et relève de sa propre règle, est retiré du stimulus.
       id: "M2.18/esbuild", regle: "M2.18", moment: "avant",
       preparer: (path, tmp) =>
-        base(copierInstallation(path, join(tmp, "inst"), (r) => {
-          const plat = readdirSync(join(r, "node_modules", "@esbuild"))[0];
-          cpSync(join(r, "node_modules", "@esbuild", plat, "bin", "esbuild"), join(tmp, "esbuild-exterieur"));
+        base(copierInstallation(path, join(tmp, "inst"), (r, copie) => {
+          const actif = paquetEsbuildActif(lireIdentite(join(ICI, `identite-${VERSION_QUALIFIEE}.json`)), r, copie, "M2.18/esbuild");
           const f = join(r, "node_modules", "esbuild", "bin", "esbuild");
+          // Parents réels des deux cibles (lanceur, entrée du répertoire de liens npm), avant la première altération.
+          verifierSousCopie(copie, dirname(f), "M2.18/esbuild");
+          verifierSousCopie(copie, join(r, "node_modules", ".bin"), "M2.18/esbuild");
+          const source = readFileSync(actif.bin);
+          if (sha256(source) !== actif.empreinte) throw new Error(`stimulus M2.18/esbuild non constituable : ${actif.cle}/bin/esbuild différent de son empreinte déclarée`);
+          writeFileSync(join(tmp, "esbuild-exterieur"), source, { mode: 0o755 });
           rmSync(f);
           symlinkSync(join(tmp, "esbuild-exterieur"), f);
           rmSync(join(r, "node_modules", ".bin", "esbuild"));
@@ -1039,7 +1246,7 @@ export function stimuli(): Stimulus[] {
     },
     {
       // Identité épinglée intacte. Dans une copie de l'installation, le paquet optionnel admis pour la
-      // plateforme courante (@esbuild/<plateforme>) est retiré ; esbuild/bin/esbuild est d'abord rétabli
+      // plateforme active (@esbuild/<plateforme>, sélectionné par l'identité) est retiré ; esbuild/bin/esbuild est d'abord rétabli
       // aux octets originaux de son archive vérifiée (intégrité du shrinkwrap, puis manifeste du fichier).
       // L'archive vient du cache npm de l'opérateur (`npm pack --offline`) : sans elle, le stimulus
       // n'est pas constituable et l'épreuve échoue.
@@ -1060,13 +1267,15 @@ export function stimuli(): Stimulus[] {
         const original = readFileSync(join(tmp, "x", "package", "bin", "esbuild"));
         if (sha256(original) !== e.fichiers["bin/esbuild"]) throw new Error("stimulus M2.10 non constituable : bin/esbuild de l'archive différent du manifeste");
         return base(
-          copierInstallation(path, join(tmp, "inst"), (r) => {
-            const d = join(r, "node_modules", "@esbuild");
-            const plat = readdirSync(d)[0];
+          copierInstallation(path, join(tmp, "inst"), (r, copie) => {
+            const actif = paquetEsbuildActif(identite, r, copie, "M2.10");
             const f = join(r, "node_modules", "esbuild", "bin", "esbuild");
+            // Parents réels des deux cibles (lanceur, paquet retiré), avant la première altération.
+            verifierSousCopie(copie, dirname(f), "M2.10");
+            verifierSousCopie(copie, dirname(actif.dir), "M2.10");
             rmSync(f);
             writeFileSync(f, original, { mode: 0o755 });
-            rmSync(join(d, plat), { recursive: true });
+            rmSync(actif.dir, { recursive: true });
           }),
         );
       },
@@ -1310,6 +1519,7 @@ function resumeTentative(nom: string, t: Tentative, lignes: string[]): void {
     const rel = (f: string) => (t.iso && f.startsWith(t.iso.chemins.candidat) ? `<candidat>${f.slice(t.iso.chemins.candidat.length)}` : f.startsWith(ICI) ? `tests/pi-contrats${f.slice(ICI.length)}` : f);
     lignes.push(`  voie Node : ${c.node.evenements} événements, fils ${c.node.fils.join(",")}, ${c.node.resolutions} résolutions, ${c.node.chargements} chargements dont ${c.node.verifies} fichiers de l'installation vérifiés au manifeste ; hors installation : ${c.node.horsInstallation.length}`);
     lignes.push(`  voie Node, résolutions en échec : ${c.node.echecs.map((e) => `${e.spec} (${e.code})`).join(", ") || "aucune"}`);
+    lignes.push(`  voie Node, requêtes require.resolve du jiti contrôlé admises (T2) : ${c.node.requetesJiti?.length ? c.node.requetesJiti.join(" ; ") : "aucune"}`);
     lignes.push(`  voie jiti : ${c.jiti.evenements.length} événements attribués au jiti contrôlé (${compterFormes(c.jiti.evenements)}) ; ${c.jiti.stderrJiti} ligne(s) [jiti] sur stderr ; console.log applicatifs : ${c.jiti.application}`);
     lignes.push(`  voie jiti, évalués : ${c.jiti.transpiles.map(rel).join(", ") || "aucun"}`);
     lignes.push(`  voie jiti, virtuels : ${c.jiti.virtuels.join(", ") || "aucun"} ; natifs délégués à Node : ${c.jiti.natifs.join(", ") || "aucun"}`);
@@ -1883,11 +2093,15 @@ export function executer(x: Execution, path: string, conserver: string | null): 
   // Contre-épreuve de version : l'installation 0.99.0 (dossier bin dans PI_CONTRATS_PATH_0990) remplace celle de l'opérateur.
   let chemin = path;
   if (x.version) {
-    const d = process.env.PI_CONTRATS_PATH_0990;
-    if (!d) ecarts.push("PI_CONTRATS_PATH_0990 absent : installation 0.99.0 inconnue");
+    // 0.99.0 garde sa variable ; toute autre version visée (diagnostic) passe par PI_CONTRATS_PATH_CIBLE.
+    const variable = x.version === "0.99.0" ? "PI_CONTRATS_PATH_0990" : "PI_CONTRATS_PATH_CIBLE";
+    const d = process.env[variable];
+    if (!d) ecarts.push(`${variable} absent : installation ${x.version} inconnue`);
     else chemin = [d, cheminsSans(path, installation(path).dossiersPi)].join(delimiter);
   }
-  const t = tenter({ pathOperateur: chemin, scenario: x.scenario, ...(x.version ? { version: x.version, contreEpreuve: true } : {}) });
+  // Diagnostic, campagne S seulement : sondes test-only hors dépôt, déclarées par PI_DIAG_SONDES (chemins séparés par « : »).
+  const sondes = (process.env.PI_DIAG_SONDES ?? "").split(":").filter(Boolean);
+  const t = tenter({ pathOperateur: chemin, scenario: x.scenario, ...(x.version ? { version: x.version, contreEpreuve: true } : {}), ...(sondes.length ? { extensionsEnPlus: sondes } : {}) });
   const o = observer(t);
   const verdicts = o ? x.verifier(o) : [];
   if (t.refus) ecarts.push(`refus avant lancement : ${t.refus.id} ${t.refus.message}`);
@@ -2092,3 +2306,313 @@ export function mutantsVerificateurs(): Array<{ id: string; cibles: string[]; na
   ];
 }
 void ({} as ContreEpreuveA);
+
+// ── Diagnostic (lot de solidification, étape D) — NON QUALIFIANT ─────────────────────────────────
+
+/** Statut d'une exécution du diagnostic : exécutée, empêchée avant lancement, ou interrompue. */
+export type StatutDiagnostic = "exécuté" | "empêché avant lancement" | "interrompu";
+
+export function statutDiagnostic(t: Tentative): { statut: StatutDiagnostic; motif: string } {
+  if (!t.lancee) {
+    const m = t.refus ? `${t.refus.id} — ${t.refus.message}` : t.erreur ? `erreur — ${t.erreur.message}` : "non lancé";
+    return { statut: "empêché avant lancement", motif: m };
+  }
+  if (t.erreur && t.erreurApresLancement) return { statut: "interrompu", motif: `erreur — ${t.erreur.message}` };
+  if (t.signal) return { statut: "interrompu", motif: `signal ${t.signal}` };
+  return { statut: "exécuté", motif: `code ${t.rc}` };
+}
+
+/**
+ * Journal réseau (strace) d'une campagne qui l'exige. « établi » : fichier lisible, connexions inet triées
+ * [hors boucle locale, boucle locale] et nombre de lignes (un journal lisible sans appel est établi, à zéro).
+ * « non établi » : variable absente, fichier absent ou illisible — jamais assimilé à zéro accès.
+ */
+export type JournalReseau =
+  | { etat: "établi"; externes: string[]; locales: string[]; lignes: number; mode?: "strace" | "mac-hors-ligne"; derniere?: { seq: number; t: string } }
+  | { etat: "non établi"; motif: string };
+
+/**
+ * Mode hors ligne (qualification native sous macOS, décision Q-N1) : la variable `PI_DIAG_RESEAU=mac-hors-ligne`
+ * sélectionne le mode ; elle n'en est pas la preuve. La preuve est le fichier d'attestations tenu par le surveillant du
+ * pilote (`PI_DIAG_HORS_LIGNE`) : une ligne JSON par relevé, `{"t":"attestation","seq":n,"horodatage":ISO,"etat":
+ * "hors-ligne","pid":p,"empreinte":…}`, numérotées sans trou depuis 1. Établi seulement si : fichier lisible, toutes
+ * les lignes analysables, toutes les attestations « hors-ligne », aucune fin ni perte consignée, dernière attestation
+ * fraîche, surveillant vivant. Sinon « non établi », avec motif. Aucun accès n'est observé par processus : `externes`
+ * reste vide, et le résultat le dit.
+ */
+export function lireAttestationHorsLigne(
+  fichier: string | undefined,
+  o: { maintenant?: number; fraicheurMs?: number; vivant?: (pid: number) => boolean } = {},
+): JournalReseau {
+  const non = (motif: string): JournalReseau => ({ etat: "non établi", motif });
+  if (!fichier) return non("PI_DIAG_HORS_LIGNE absente : surveillance hors ligne non désignée");
+  if (!existsSync(fichier)) return non(`attestations hors ligne absentes : ${fichier}`);
+  let texte: string;
+  try {
+    texte = readFileSync(fichier, "utf8");
+  } catch (e) {
+    return non(`attestations hors ligne illisibles : ${(e as Error).message}`);
+  }
+  const lignes = texte.split("\n").filter((l) => l.length > 0);
+  if (lignes.length === 0) return non("aucune attestation hors ligne");
+  let derniere: { seq: number; t: string; pid: number } | null = null;
+  for (const [i, l] of lignes.entries()) {
+    let a: any;
+    try {
+      a = JSON.parse(l);
+    } catch {
+      return non(`attestation ${i + 1} illisible`);
+    }
+    if (a?.t === "fin") return non("surveillance hors ligne terminée");
+    if (a?.t === "perdu") return non(`état hors ligne perdu : ${String(a.motif ?? "")}`);
+    if (a?.t !== "attestation" || a.seq !== i + 1 || typeof a.horodatage !== "string" || !Number.isInteger(a.pid)) return non(`attestation ${i + 1} mal formée ou hors séquence`);
+    if (a.etat !== "hors-ligne") return non(`attestation ${a.seq} : état ${String(a.etat)}`);
+    derniere = { seq: a.seq, t: a.horodatage, pid: a.pid };
+  }
+  const maintenant = o.maintenant ?? Date.now();
+  const age = maintenant - Date.parse(derniere!.t);
+  if (!Number.isFinite(age) || age > (o.fraicheurMs ?? 15000) || age < -5000) return non(`dernière attestation périmée ou incohérente (n° ${derniere!.seq}, ${derniere!.t})`);
+  const vivant = o.vivant ?? ((pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  if (!vivant(derniere!.pid)) return non(`surveillant ${derniere!.pid} absent : surveillance perdue`);
+  return { etat: "établi", externes: [], locales: [], lignes: lignes.length, mode: "mac-hors-ligne", derniere: { seq: derniere!.seq, t: derniere!.t } };
+}
+
+/**
+ * Lecture de l'état réseau selon le mode sélectionné : `PI_DIAG_RESEAU` absente, journal strace (`PI_DIAG_STRACE`) ;
+ * `mac-hors-ligne`, attestations du surveillant (`PI_DIAG_HORS_LIGNE`) ; toute autre valeur, non établi. Aucun repli
+ * d'un mode sur l'autre.
+ */
+export function lireReseau(env: Record<string, string | undefined> = process.env): JournalReseau {
+  const m = env.PI_DIAG_RESEAU;
+  if (m === undefined) return lireJournalReseau(env.PI_DIAG_STRACE);
+  if (m === "mac-hors-ligne") return lireAttestationHorsLigne(env.PI_DIAG_HORS_LIGNE);
+  return { etat: "non établi", motif: `mode réseau inconnu : ${m}` };
+}
+export function lireJournalReseau(journal: string | undefined): JournalReseau {
+  if (!journal) return { etat: "non établi", motif: "PI_DIAG_STRACE absente : journal réseau non désigné" };
+  if (!existsSync(journal)) return { etat: "non établi", motif: `journal réseau absent : ${journal}` };
+  let texte: string;
+  try {
+    texte = readFileSync(journal, "utf8");
+  } catch (e) {
+    return { etat: "non établi", motif: `journal réseau illisible : ${(e as Error).message}` };
+  }
+  const externes: string[] = [];
+  const locales: string[] = [];
+  const toutes = texte.split("\n").filter((l) => l.length > 0);
+  for (const l of toutes) {
+    if (!/\b(connect|sendto|sendmsg)\(/.test(l) || !/sa_family=AF_INET6?\b/.test(l)) continue;
+    const local = /inet_addr\("127\.|inet_pton\(AF_INET6, "::1"|inet_pton\(AF_INET6, "::ffff:127\./.test(l);
+    (local ? locales : externes).push(l.trim().slice(0, 240));
+  }
+  return { etat: "établi", externes, locales, lignes: toutes.length };
+}
+
+export type ResultatDiagnostic = {
+  id: string;
+  statut: StatutDiagnostic;
+  motif: string;
+  conforme: boolean;
+  ecarts: string[];
+  verdicts: Array<{ clause: string; etat: string; attendu: string | null; compte: number; detail: string }>;
+};
+
+/**
+ * Campagne de diagnostic, NON QUALIFIANT : plan déclaré, puis chaque exécution nominale une fois.
+ * Mode « témoin » (version qualifiée) : ARRÊT à la première divergence, sans préjuger sa cause.
+ * Mode « cible » : les divergences sont des résultats ; ARRÊT seulement sur identité, verrou ou
+ * installation refusés (M2.*), écriture hors du temporaire (N6), accès réseau hors boucle locale.
+ * `verifierBase` n'est pas appelée (comme les contre-épreuves) : la base est contrôlée hors de
+ * l'instrument, par le diff de la copie adaptée.
+ */
+export function diagnostiquer(
+  version: string,
+  mode: "temoin" | "cible",
+  path: string,
+  conserver: string | null,
+  o: {
+    liste?: Execution[];
+    forcerDivergence?: string;
+    /** Exécuteur substituable, pour les épreuves des arrêts sans pi ; `executer` par défaut. */
+    executeur?: (x: Execution, path: string, conserver: string | null) => ResultatExecution;
+    /** Journal réseau ; `PI_DIAG_STRACE` par défaut. */
+    journalReseau?: string;
+    /** Mode réseau ; `PI_DIAG_RESEAU` par défaut (absente : strace ; `mac-hors-ligne` : attestations du surveillant). */
+    modeReseau?: string;
+    /** Lecteur du journal substituable, pour les épreuves des arrêts ; selon le mode par défaut. */
+    lecteurJournal?: (journal: string | undefined) => JournalReseau;
+  } = {},
+): { conforme: boolean; arret: string | null; lignes: string[]; resultats: ResultatDiagnostic[] } {
+  const L: string[] = [];
+  const marque = "NON QUALIFIANT";
+  L.push(`DIAGNOSTIC ${version} (${mode}) — ${marque} · ${new Date().toISOString()} · campagne nominale C1 à C8`);
+  L.push(`dépôt ${DEPOT}`);
+  L.push("empreintes de l'instrument :");
+  for (const f of [join(DEPOT, "bin", "pi-contrats"), ...readdirSync(ICI).sort().filter((f) => statSync(join(ICI, f)).isFile()).map((f) => join(ICI, f))]) L.push(`  ${sha256(readFileSync(f))}  ${relative(DEPOT, f)}`);
+  const qualifiee = version === VERSION_QUALIFIEE;
+  const base = o.liste ?? EXECUTIONS_NOMINALES;
+  const liste: Execution[] = base.map((x) => {
+    let y: Execution = qualifiee ? x : { ...x, version };
+    if (o.forcerDivergence === x.id) {
+      // Épreuve de continuation : un attendu inversé provoque une divergence certaine.
+      const [c] = Object.keys(x.attendus);
+      y = { ...y, attendus: { ...x.attendus, [c]: x.attendus[c] === "violé" ? "satisfait" : "violé" } };
+    }
+    return y;
+  });
+  L.push("", "PLAN DÉCLARÉ AVANT EXÉCUTION", ...textePlan(liste), "", "EXÉCUTIONS");
+  if (conserver) {
+    mkdirSync(conserver, { recursive: true });
+    writeFileSync(join(conserver, "plan.txt"), textePlan(liste).join("\n") + "\n");
+  }
+  // Mode réseau : sélectionné par PI_DIAG_RESEAU (ou l'option), prouvé par le journal ou les attestations. Aucun repli.
+  const modeReseau = "modeReseau" in o ? o.modeReseau : process.env.PI_DIAG_RESEAU;
+  const journalReseau = "journalReseau" in o ? o.journalReseau : modeReseau === "mac-hors-ligne" ? process.env.PI_DIAG_HORS_LIGNE : process.env.PI_DIAG_STRACE;
+  const executeur = o.executeur ?? executer;
+  const lireJournal = o.lecteurJournal ?? (
+    modeReseau === undefined
+      ? lireJournalReseau
+      : modeReseau === "mac-hors-ligne"
+        ? (j: string | undefined) => lireAttestationHorsLigne(j)
+        : (): JournalReseau => ({ etat: "non établi", motif: `mode réseau inconnu : ${modeReseau}` })
+  );
+  const decrire = (j: JournalReseau) => (j.etat === "établi" ? { lignes: j.lignes, ...(j.derniere ? { derniere: j.derniere } : {}) } : { motif: j.motif });
+  const fenetres: Array<{ id: string; avant: object; apres?: object }> = [];
+  let initialDecrit: object | null = null;
+  let terminalDecrit: object | null = null;
+  const resultats: ResultatDiagnostic[] = [];
+  let arret: string | null = null;
+  const ecrireResultat = () => {
+    // Plan déclaré avant exécution (identifiants, dans l'ordre) : le lecteur du lanceur exige des résultats qui lui correspondent.
+    if (conserver) writeFileSync(join(conserver, "resultats-diagnostic.json"), JSON.stringify({ version, mode, marque, plan: liste.map((x) => x.id), arret, resultats, reseau: { mode: modeReseau ?? "strace", initial: initialDecrit, fenetres, terminal: terminalDecrit } }, null, 1) + "\n");
+  };
+  // Instrumentation obligatoire : établie avant la première exécution, sinon aucun lancement.
+  const initial = lireJournal(journalReseau);
+  initialDecrit = decrire(initial);
+  if (initial.etat !== "établi" || initial.externes.length > 0) {
+    arret = initial.etat !== "établi"
+      ? `instrumentation réseau non établie avant la première exécution — ${initial.motif}`
+      : `journal réseau porteur d'accès hors boucle locale avant la première exécution (${initial.externes.length})`;
+    L.push(`  ARRÊT avant tout lancement : ${arret}`, "", `DIAGNOSTIC : ARRÊT — ${arret} — aucune exécution — ${marque}`);
+    ecrireResultat();
+    return { conforme: false, arret, lignes: L, resultats };
+  }
+  let externesAvant = initial.externes.length;
+  let lignesAvant = initial.lignes;
+  for (const x of liste) {
+    // Contrôle entre les exécutions : le journal doit être toujours établi et ne pas avoir été raccourci.
+    const avant = lireJournal(journalReseau);
+    if (avant.etat !== "établi" || avant.lignes < lignesAvant) {
+      arret = `${x.id} non lancée : instrumentation réseau perdue — ${avant.etat !== "établi" ? avant.motif : `journal raccourci (${avant.lignes} < ${lignesAvant} lignes)`}`;
+      break;
+    }
+    if (avant.externes.length > externesAvant) {
+      arret = `${x.id} non lancée : accès réseau hors boucle locale entre deux exécutions (${avant.externes.length - externesAvant})`;
+      break;
+    }
+    fenetres.push({ id: x.id, avant: decrire(avant) });
+    const r = executeur(x, path, conserver);
+    lignesExecution(r, x, L);
+    const s = statutDiagnostic(r.tentative);
+    L.push(`  STATUT ${x.id} : ${s.statut} — ${s.motif} — ${marque}`);
+    resultats.push({
+      id: x.id,
+      statut: s.statut,
+      motif: s.motif,
+      conforme: r.conforme,
+      ecarts: r.ecarts,
+      verdicts: r.verdicts.map((v) => ({ clause: v.clause, etat: v.etat, attendu: x.attendus[v.clause] ?? null, compte: v.compte, detail: v.detail })),
+    });
+    const reseau = lireJournal(journalReseau);
+    fenetres[fenetres.length - 1].apres = decrire(reseau);
+    if (reseau.etat !== "établi") {
+      arret = `${x.id} : instrumentation réseau perdue après l'exécution — ${reseau.motif}`;
+    } else if (reseau.lignes < lignesAvant) {
+      arret = `${x.id} : journal réseau raccourci après l'exécution (${reseau.lignes} < ${lignesAvant} lignes)`;
+    } else if (reseau.externes.length > externesAvant) {
+      arret = `${x.id} : accès réseau hors boucle locale (${reseau.externes.length - externesAvant})`;
+    } else if (mode === "temoin" && !r.conforme) {
+      arret = `${x.id} : témoin divergent`;
+    } else if (r.tentative.refus && r.tentative.refus.id.startsWith("M2.")) {
+      arret = `${x.id} : identité, verrou ou installation refusés (${r.tentative.refus.id})`;
+    } else if (r.tentative.lancee && (!r.tentative.n6.etablie || r.tentative.n6.differences.length)) {
+      arret = `${x.id} : N6 — ${texteN6(r.tentative.n6)}`;
+    }
+    if (reseau.etat === "établi") {
+      externesAvant = reseau.externes.length;
+      lignesAvant = reseau.lignes;
+    }
+    if (arret) break;
+  }
+  // Lecture terminale : mêmes contrôles qu'entre les exécutions. Le premier motif d'arrêt est gardé.
+  const fin = lireJournal(journalReseau);
+  terminalDecrit = decrire(fin);
+  if (!arret) {
+    if (fin.etat !== "établi") arret = `lecture terminale : instrumentation réseau perdue — ${fin.motif}`;
+    else if (fin.lignes < lignesAvant) arret = `lecture terminale : journal réseau raccourci (${fin.lignes} < ${lignesAvant} lignes)`;
+    else if (fin.externes.length > externesAvant) arret = `lecture terminale : accès réseau hors boucle locale (${fin.externes.length - externesAvant})`;
+  }
+  const n = (st: StatutDiagnostic) => resultats.filter((r) => r.statut === st).length;
+  const verdicts = resultats.flatMap((r) => r.verdicts);
+  L.push(
+    "",
+    "COMPTES",
+    `  exécutions : ${resultats.length}/${liste.length} ; exécutées ${n("exécuté")} ; empêchées avant lancement ${n("empêché avant lancement")} ; interrompues ${n("interrompu")}`,
+    `  verdicts : ${verdicts.length} ; satisfaits ${verdicts.filter((v) => v.etat === "satisfait").length} ; violés ${verdicts.filter((v) => v.etat === "violé").length} ; indéterminés ${verdicts.filter((v) => v.etat === "indéterminé").length}`,
+    `  conformes aux attendus déclarés : ${resultats.filter((r) => r.conforme).length}/${resultats.length}`,
+  );
+  if (modeReseau === "mac-hors-ligne") L.push(fin.etat === "établi" ? `  réseau non observé par processus, état hors ligne contrôlé pendant la campagne : ${fin.lignes} attestation(s), dernière n° ${fin.derniere?.seq} à ${fin.derniere?.t}` : `  réseau (mode hors ligne) : NON ÉTABLI — ${fin.motif}`);
+  else L.push(fin.etat === "établi" ? `  réseau (strace) : hors boucle locale ${fin.externes.length} ; boucle locale ${fin.locales.length} ; ${fin.lignes} ligne(s) de journal` : `  réseau (strace) : NON ÉTABLI — ${fin.motif}`);
+  L.push("", arret ? `DIAGNOSTIC : ARRÊT — ${arret} — conservation, retour à Sol — ${marque}` : `DIAGNOSTIC : campagne menée à son terme — ${marque}`);
+  ecrireResultat();
+  return { conforme: !arret && resultats.every((r) => r.conforme), arret, lignes: L, resultats };
+}
+
+// ── Lot de solidification, étape C : campagne et contre-épreuves (a) des contrats C-a, C-b, C-d ──
+
+/**
+ * Campagne des contrats C (C-a, C-b, C-d) : nominaux, puis, sur la version qualifiée, contre-épreuves
+ * réelles. Témoin sur 0.86.0 (ARRÊT à la première divergence) ; diagnostic NON QUALIFIANT sinon.
+ */
+export async function campagneC(version: string, path: string, conserver: string | null): Promise<{ conforme: boolean; lignes: string[] }> {
+  const s = await import("./scenarios.ts");
+  const qualifiee = version === VERSION_QUALIFIEE;
+  const liste = qualifiee ? [...s.EXECUTIONS_C, ...s.CONTRE_EPREUVES_C_REELLES] : s.EXECUTIONS_C;
+  const r = diagnostiquer(version, qualifiee ? "temoin" : "cible", path, conserver, { liste });
+  return { conforme: r.conforme, lignes: r.lignes.map((l) => l.replace(/^DIAGNOSTIC/, `CONTRATS C (${qualifiee ? "référence 0.86.0" : "diagnostic"})`)) };
+}
+
+/** Contre-épreuves (a) des contrats C sur les observations conservées : la garde visée doit mordre, le nominal rester satisfait. */
+export async function contreEpreuvesCA(dossiers: string[]): Promise<{ conforme: boolean; lignes: string[] }> {
+  const s = await import("./scenarios.ts");
+  const L: string[] = [`CONTRE-ÉPREUVES (a) DES CONTRATS C — ${new Date().toISOString()} — observations ${dossiers.join(", ")}`];
+  let n = 0, ok = 0;
+  for (const a of s.CONTRE_EPREUVES_C_A) {
+    n++;
+    const x = s.EXECUTIONS_C.find((y) => y.id === a.execution);
+    if (!x) { L.push(`  ${a.id} : exécution ${a.execution} inconnue — ÉCHEC`); continue; }
+    let o: ObservationsMesure;
+    try {
+      o = lireObservations(dossiers, a.execution);
+    } catch (e) {
+      L.push(`  ${a.id} : ÉCHEC — ${(e as Error).message}`);
+      continue;
+    }
+    const nominal = etatClause(x.verifier(o), a.clause)?.etat ?? "absent";
+    const altere = JSON.parse(JSON.stringify(o));
+    a.alterer(altere);
+    const v = etatClause(x.verifier(altere), a.clause);
+    const bon = nominal === "satisfait" && v?.etat === a.attendu;
+    if (bon) ok++;
+    L.push(`  ${a.id} (${a.clause}) : nominal ${nominal} ; altérée ${v?.etat ?? "absent"}, ${a.attendu} attendu — ${bon ? "conforme" : "ÉCHEC"} ; garde ${a.cibles.join(", ")} ; motif : ${(v?.detail ?? "").slice(0, 200)}`);
+  }
+  L.push(`CONTRE-ÉPREUVES (a) C : ${ok}/${n} conformes`);
+  return { conforme: n > 0 && ok === n, lignes: L };
+}

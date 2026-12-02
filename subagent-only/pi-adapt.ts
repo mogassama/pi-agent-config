@@ -16,6 +16,20 @@ import { join } from "node:path";
 /** The pi version these facts were established on. Refused otherwise by `bin/pi-contrats` (Q4). */
 export const PI_VERSION_QUALIFIEE = "0.86.0";
 
+/** The package whose installation loads the runtime. */
+export const PAQUET_PI = "@earendil-works/pi-coding-agent";
+
+/**
+ * O1-4 (C-e): the qualified installation identity, bound to PI_VERSION_QUALIFIEE. Same file and same
+ * pin as the contract instrument (`tests/pi-contrats/identite-0.86.0.json`, IDENTITES_JSON_EPINGLEES);
+ * never widened. Delegation and integration open only on an installation equal to it.
+ */
+export const PI_IDENTITE_QUALIFIEE = {
+  version: PI_VERSION_QUALIFIEE,
+  fichier: "tests/pi-contrats/identite-0.86.0.json",
+  sha256: "13ab33ab7f8eef55d7d51b78dcbce229c33302051d097013f8364f667c6e4f5f",
+} as const;
+
 // ── C3 — provenance of the native tools ────────────────────────────────────────
 
 /** The only tools a terminal plan leaves to the orchestrator — provided they are pi's own. */

@@ -375,6 +375,77 @@ test("un run libre laisse la délégation passer", async () => {
   }
 });
 
+// ------------------------------------------- O1-4 : installation de pi non qualifiée (C-e)
+
+test("C-e : une installation de pi non qualifiée ferme la délégation et l'intégration avant tout effet", async () => {
+  const h = await monter();
+  const g = globalThis as { __PI_IDENTITE_STUB?: unknown };
+  try {
+    const seqAvant = readManifest(h.runDir)!.nextSeq;
+    const appelsAvant = APPELS.length;
+    const lanesAvant = lanes(h.root);
+    g.__PI_IDENTITE_STUB = { ok: false, raison: "fichier différent de l'identité : node_modules/x/index.js" };
+    const r = await h.outil.execute("ce-1", tache("W03"));
+    assert.ok(enErreur(r), texte(r));
+    assert.match(texte(r), /Delegation and integration are closed/);
+    assert.equal((r as { details?: { profil?: { code?: string } } }).details?.profil?.code, "PI_NON_QUALIFIE");
+    assert.equal(readManifest(h.runDir)!.nextSeq, seqAvant, "aucune séquence réservée");
+    assert.equal(APPELS.length, appelsAvant, "aucun lancement");
+    assert.deepEqual(lanes(h.root), lanesAvant, "aucune lane ouverte");
+    // Contre-épreuve : l'installation établie, la même délégation passe.
+    g.__PI_IDENTITE_STUB = undefined;
+    const r2 = await h.outil.execute("ce-2", tache("W03"));
+    assert.equal(enErreur(r2), false, texte(r2));
+    assert.equal(APPELS.length, appelsAvant + 1, "un lancement");
+  } finally {
+    g.__PI_IDENTITE_STUB = undefined;
+    h.done();
+  }
+});
+
+test("C-e : une délégation admise ne vaut pas pour la suivante — l'identité est rétablie à chaque entrée, un refus ensuite n'a aucun effet", async () => {
+  const h = await monter();
+  const g = globalThis as { __PI_IDENTITE_STUB?: unknown; __PI_IDENTITE_APPELS?: number };
+  try {
+    const appelsId0 = g.__PI_IDENTITE_APPELS ?? 0;
+    const appels0 = APPELS.length;
+    const r1 = await h.outil.execute("ce-a", tache("W03"));
+    assert.equal(enErreur(r1), false, texte(r1));
+    assert.equal(APPELS.length, appels0 + 1, "première délégation admise et lancée");
+    assert.equal((g.__PI_IDENTITE_APPELS ?? 0) - appelsId0, 1, "un établissement pour la première entrée");
+    const seq = readManifest(h.runDir)!.nextSeq;
+    const lanesAvant = lanes(h.root);
+    const tete = git(h.root, "rev-parse", "HEAD");
+    const integrations = existsSync(join(h.root, ".git", "pi-integrations"))
+      ? execFileSync("ls", [join(h.root, ".git", "pi-integrations")], { encoding: "utf-8" })
+      : "";
+    g.__PI_IDENTITE_STUB = { ok: false, raison: "fichier différent de l'identité : node_modules/dep/index.js" };
+    for (const [id, args] of [
+      ["ce-b", tache("W09")],
+      ["ce-c", { agent: "integration-worker", work_unit: "W03", task: "résoudre" }],
+    ] as const) {
+      const r = await h.outil.execute(id, args);
+      assert.ok(enErreur(r), texte(r));
+      assert.equal((r as { details?: { profil?: { code?: string } } }).details?.profil?.code, "PI_NON_QUALIFIE", id);
+    }
+    assert.equal((g.__PI_IDENTITE_APPELS ?? 0) - appelsId0, 3, "un établissement frais par entrée protégée");
+    assert.equal(readManifest(h.runDir)!.nextSeq, seq, "aucune séquence réservée");
+    assert.equal(APPELS.length, appels0 + 1, "aucun enfant lancé");
+    assert.deepEqual(lanes(h.root), lanesAvant, "aucune lane ouverte");
+    assert.equal(git(h.root, "rev-parse", "HEAD"), tete, "aucun effet d'intégration sur la racine");
+    assert.equal(
+      existsSync(join(h.root, ".git", "pi-integrations"))
+        ? execFileSync("ls", [join(h.root, ".git", "pi-integrations")], { encoding: "utf-8" })
+        : "",
+      integrations,
+      "aucun contexte d'intégration ouvert",
+    );
+  } finally {
+    g.__PI_IDENTITE_STUB = undefined;
+    h.done();
+  }
+});
+
 // ------------------------------------------- propriété perdue pendant l'enfant
 
 /*

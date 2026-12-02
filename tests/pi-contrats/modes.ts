@@ -77,7 +77,24 @@ export async function principal(argv: readonly string[]): Promise<number> {
   else if (mode === "--mesure-prealable" && arg) code = await mesure(arg, option === "--conserver" ? valeur ?? null : null);
   else if (mode === "--qualifier") code = await qualifier(arg === "--conserver" ? option ?? null : null);
   else if (mode === "--contre-epreuve-reelle" && arg) code = await contreEpreuveReelle(arg, option === "--conserver" ? valeur ?? null : null);
-  else if (mode === "--contre-epreuve" && arg === "0.99.0") code = await contreEpreuveReelle("C3.1/b-0.99.0", option === "--conserver" ? valeur ?? null : null);
+  else if (mode === "--contrats-c" && arg) {
+    // Lot de solidification, étape C : contrats C-a, C-b, C-d. Référence sur 0.86.0 ; diagnostic NON QUALIFIANT sinon.
+    const h = await import("./harnais.ts");
+    const r = await h.campagneC(arg, process.env.PATH || "", option === "--conserver" ? valeur ?? null : null);
+    sortie(r.lignes);
+    code = r.conforme ? 0 : 1;
+  } else if (mode === "--contre-epreuves-c" && arg) {
+    const h = await import("./harnais.ts");
+    const r = await h.contreEpreuvesCA(arg.split(":"));
+    sortie(r.lignes);
+    code = r.conforme ? 0 : 1;
+  } else if (mode === "--diagnostic" && arg) {
+    // Lot de solidification, étape D : NON QUALIFIANT. Témoin pour la version qualifiée, cible sinon.
+    const h = await import("./harnais.ts");
+    const r = h.diagnostiquer(arg, arg === h.VERSION_QUALIFIEE ? "temoin" : "cible", process.env.PATH || "", option === "--conserver" ? valeur ?? null : null);
+    sortie(r.lignes);
+    code = r.conforme ? 0 : 1;
+  } else if (mode === "--contre-epreuve" && arg === "0.99.0") code = await contreEpreuveReelle("C3.1/b-0.99.0", option === "--conserver" ? valeur ?? null : null);
   else if (mode === "--liste-contre-epreuves-reelles") {
     const s = await import("./scenarios.ts");
     sortie(s.CONTRE_EPREUVES_REELLES.map((x) => x.id));
@@ -126,6 +143,6 @@ export async function principal(argv: readonly string[]): Promise<number> {
     ]);
     code = 0;
   }
-  else sortie(["usage : pi-contrats --etape0 | --refus <id> | --liste-refus | --mesure-prealable <id> [--conserver <dossier>] | --qualifier [--conserver <dossier>] | --contre-epreuve-reelle <id> [--conserver <dossier>] | --contre-epreuve 0.99.0 | --contre-epreuves-a <dossier> [<id> …] | --reevaluer <dossier> <id> [--resultat <f>] | --liste-contre-epreuves-reelles | --liste-mutants-verificateurs | --lecteur-interprete <entrées> [--alterer] [--resultat <f>]"]);
+  else sortie(["usage : pi-contrats --etape0 | --refus <id> | --liste-refus | --mesure-prealable <id> [--conserver <dossier>] | --qualifier [--conserver <dossier>] | --contre-epreuve-reelle <id> [--conserver <dossier>] | --contre-epreuve 0.99.0 | --diagnostic <version> [--conserver <dossier>] | --contrats-c <version> [--conserver <dossier>] | --contre-epreuves-c <dossier> | --contre-epreuves-a <dossier> [<id> …] | --reevaluer <dossier> <id> [--resultat <f>] | --liste-contre-epreuves-reelles | --liste-mutants-verificateurs | --lecteur-interprete <entrées> [--alterer] [--resultat <f>]"]);
   return code;
 }

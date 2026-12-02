@@ -16,8 +16,9 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { accessSync, constants, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { delimiter, dirname, join, relative, sep } from "node:path";
+import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { ARCHIVES_EPINGLEES, type Identite } from "./generer-identite.ts";
+import { ARBRES_EPINGLES, CHEMIN_GENERATEUR as CHEMIN_GENERATEUR_ARBRE, PREFIXE as PREFIXE_ARBRE, lireVerrou, type IdentiteArbre } from "./generer-identite-arbre.ts";
 
 // ── Refus et mesures indéterminées ────────────────────────────────────────────
 
@@ -207,6 +208,12 @@ function transformationEsbuild(identite: Identite, racine: string, cle: string, 
 
 /** Vérifie que l'identité elle-même est cohérente avec les empreintes épinglées du générateur. */
 export function verifierIdentiteDeclaree(identite: Identite, cheminGenerateur: string): void {
+  // Diagnostic (lot de solidification, D) : une identité d'arbre gelé est vérifiée contre ses
+  // propres épingles (archive racine, verrou) ; la voie shrinkwrap ci-dessous reste inchangée.
+  if (identite.generateur?.chemin === CHEMIN_GENERATEUR_ARBRE) {
+    verifierIdentiteArbre(identite as IdentiteArbre, cheminGenerateur);
+    return;
+  }
   const epinglees = ARCHIVES_EPINGLEES[identite.version];
   if (!epinglees) refuser("M2.5", `aucune empreinte épinglée pour ${identite.version}`);
   if (identite.generateur.sha256 !== sha256(readFileSync(cheminGenerateur))) {
@@ -217,6 +224,35 @@ export function verifierIdentiteDeclaree(identite: Identite, cheminGenerateur: s
     const p = Object.values(identite.paquets).find((x) => `${x.nom}@${x.version}` === spec);
     if (!p) refuser("M2.9", `paquet épinglé ${spec} absent de l'identité`);
     if (p.archive.sha256 !== attendu) refuser("M2.9", `${nom} : empreinte d'archive ${p.archive.sha256} ≠ épinglée ${attendu}`);
+  }
+}
+
+/** Identité d'arbre gelé (NON QUALIFIANT) : générateur, archive racine et verrou épinglés. */
+function verifierIdentiteArbre(identite: IdentiteArbre, cheminGenerateur: string): void {
+  const e = ARBRES_EPINGLES[identite.version];
+  if (!e) refuser("M2.5", `aucun arbre épinglé pour ${identite.version}`);
+  if (identite.generateur.sha256 !== sha256(readFileSync(cheminGenerateur))) {
+    refuser("M2.9", "identité dérivée par un autre générateur que celui de l'instrument");
+  }
+  const racine = identite.paquets[""];
+  if (!racine || racine.archive.sha256 !== e.racine) refuser("M2.9", `archive racine ${racine?.archive.sha256} ≠ épinglée ${e.racine}`);
+  if (!identite.verrou || identite.verrou.sha256 !== e.verrou.sha256 || identite.verrou.chemin !== e.verrou.chemin) {
+    refuser("M2.9", `verrou déclaré ${identite.verrou?.sha256} ≠ épinglé ${e.verrou.sha256}`);
+  }
+  let verrou: any;
+  try {
+    verrou = lireVerrou(identite.version, resolve(dirname(cheminGenerateur), "..", "..")).verrou;
+  } catch (x) {
+    refuser("M2.9", `verrou refusé : ${(x as Error).message}`);
+  }
+  // Chaque paquet de l'identité est au verrou, même version et même intégrité ; et réciproquement.
+  const cles = Object.keys(verrou.packages).filter((k) => k !== "" && k !== PREFIXE_ARBRE).map((k) => k.slice(PREFIXE_ARBRE.length + 1));
+  const ids = Object.keys(identite.paquets).filter((k) => k !== "");
+  if (cles.length !== ids.length) refuser("M2.9", `verrou ${cles.length} paquets ≠ identité ${ids.length}`);
+  for (const k of cles) {
+    const v = verrou.packages[`${PREFIXE_ARBRE}/${k}`];
+    const p = identite.paquets[k];
+    if (!p || p.version !== v.version || p.archive.integrity !== v.integrity) refuser("M2.9", `paquet ${k} : identité et verrou divergent`);
   }
 }
 

@@ -30,6 +30,12 @@ export function resolve(specifier, context, nextResolve) {
     return { url: new URL("dispatch.ts", racine).href, shortCircuit: true };
   }
 
+  // O1-4 (C-e) : hors de pi, le chargeur réel n'existe pas ; le harnais fournit l'établissement, qu'il
+  // pilote (tests/stubs/identite-pi.ts). Le module réel est éprouvé seul (tests/identite-pi.test.ts).
+  if (specifier.endsWith("/identite-pi.js")) {
+    return { url: new URL("identite-pi.ts", racine).href, shortCircuit: true };
+  }
+
   if (specifier.startsWith(".") && specifier.endsWith(".js") && context.parentURL) {
     const cible = new URL(specifier.replace(/\.js$/, ".ts"), context.parentURL);
     if (existsSync(fileURLToPath(cible))) return { url: cible.href, shortCircuit: true };

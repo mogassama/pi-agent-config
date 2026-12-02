@@ -4,7 +4,8 @@
  * Il consigne, une ligne JSON par événement, dans le fichier nommé par
  * `PI_CONTRATS_TRACE` :
  * - voie Node : chaque résolution (réussie ou en échec) et chaque chargement
- *   vus par `module.registerHooks` ;
+ *   vus par `module.registerHooks` ; chaque résolution porte la nature de la
+ *   demande (`require.resolve` ou autre) et son appelant (adaptation T2) ;
  * - voie jiti : chaque appel de `console.log`, avec le fichier de l'appelant,
  *   pour que le harnais attribue au jiti contrôlé ce qui vient de lui, et à
  *   l'application le reste ;
@@ -104,16 +105,39 @@ function appelant() {
   return null;
 }
 
+/**
+ * Nature de la demande vue par le crochet `resolve` (adaptation T2, option (a)) : « require.resolve » si la pile
+ * passe par la fonction `resolve` de `node:internal/modules/helpers` (le `require.resolve` de Node, qui traverse les
+ * crochets depuis Node 26), avec le premier cadre de fichier qui l'appelle ; « autre » sinon ; « indeterminee » si
+ * la pile est illisible. Le tracé n'admet rien : le harnais juge sur ces champs et refuse dès qu'une preuve manque.
+ */
+function demande() {
+  const limite = Error.stackTraceLimit;
+  Error.stackTraceLimit = 64;
+  const pile = new Error().stack;
+  Error.stackTraceLimit = limite;
+  if (typeof pile !== "string") return { nature: "indeterminee", appelant: null, cadre: null };
+  const lignes = pile.split("\n").slice(1).map((l) => l.trim());
+  const i = lignes.findIndex((l) => /^at (?:Function\.|require\.)?resolve \(node:internal\/modules\/helpers:\d+:\d+\)$/.test(l));
+  if (i < 0) return { nature: "autre", appelant: null, cadre: null };
+  for (const l of lignes.slice(i + 1)) {
+    const m = l.match(/\(?((?:file:\/\/)?\/[^():]+):\d+:\d+\)?$/);
+    if (!m) continue;
+    return { nature: "require.resolve", appelant: m[1].startsWith("file://") ? fileURLToPath(m[1]) : m[1], cadre: l };
+  }
+  return { nature: "require.resolve", appelant: null, cadre: null };
+}
+
 ecrire({ t: "debut", pid: process.pid, principal: workerThreads.isMainThread, execArgv: process.execArgv });
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
     try {
       const r = nextResolve(specifier, context);
-      ecrire({ t: "resolve", spec: specifier, parent: context.parentURL ?? null, url: r.url });
+      ecrire({ t: "resolve", spec: specifier, parent: context.parentURL ?? null, url: r.url, demande: demande() });
       return r;
     } catch (e) {
-      ecrire({ t: "resolve-echec", spec: specifier, parent: context.parentURL ?? null, code: e?.code ?? String(e) });
+      ecrire({ t: "resolve-echec", spec: specifier, parent: context.parentURL ?? null, code: e?.code ?? String(e), demande: demande() });
       throw e;
     }
   },
