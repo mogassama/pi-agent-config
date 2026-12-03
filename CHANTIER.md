@@ -1,4 +1,4 @@
-# Chantier — état au 22 octobre 2026
+# Chantier — état au 3 décembre 2026
 
 *Registre de la configuration pi. Ce qui est fait quitte « à faire », ce qui a été
 tranché ne garde que sa raison, ce qu'une mesure a réfuté le dit.*
@@ -20,7 +20,63 @@ le dernier sans aucun échec. **Septembre — le chantier `3c`** : un audit exte
 la parallélisation des writers possible sous preuves. Aucune régression d'audit ne reste
 ouverte.
 
-**État courant (22-10, après la clôture de la phase 2) :** branche `feat/subagent-extension`, tête distante et
+**État courant (03-12, après les lots C et R du lot de solidification et le nettoyage des résidus de R) :** branche
+`feat/subagent-extension`, tête distante et commit publié `0c725d4640750d6b8ffa2fbf64705fd8b5cc28a8` (lot R, message «
+fix(pi-adapt): exact native provenance; pin npm packages »), arbre `70794a42f6051086b71d1c3cf8897352eaecf8a1`, parent
+unique `2fd5e3a62b923503a9c1296299484cee6c68f670` (lot C, message « fix(subagent): enforce pi identity and extend
+contracts », arbre `10df05fb01b9beba72f04d6bf65e4f40bfdb05d4`, parent unique
+`b248766012a4a16f07408caae73acb143ff40ad5`, c'est-à-dire DOCP2). C et R ont été établis puis publiés le 03-12, chacun
+par un acte d'établissement et un acte de publication adjugés conformes (décisions de Sol `d640f633…` et `d731343e…`
+pour C, `9ed90234…` et `a036e9cc…` pour R ; constats `27a0b068…` et `7274473f…`), chaque push unique et en avance
+rapide (sans force ni étiquette : constaté pour R, adjugé ainsi pour C). Les textes versionnés de ce dépôt restent
+ceux du 22-10 (`b396ef5c…` et `f3af0b27…`) : aucun portage documentaire n'a eu lieu depuis DOCP2, et celui-ci reste à
+soumettre, sur R publié. La qualification native de R sur le Mac est constatée conforme (décision `f2926083…`, retour
+de manifeste `d5ef6a59…`, pi 0.86.0, Node 26.14.0, Git 2.56.1) ; celle de C l'avait été le 02-12 (décision
+`d6e969ea…`). Le premier démarrage a été constaté conforme (décisions `6f416f72…` puis `96a4cf30…`).
+`@tmustier/pi-raw-paste` (0.1.3) était déjà présent et conforme. Seul `pi-deepseek-provider` (3.0.4) a été installé,
+par npm sans scripts de cycle de vie, puis vérifié par `bin/verifier-paquets`. Les deux points d'entrée ont été lus à
+leur empreinte et évalués avec succès. L'appel des fabriques reste hors observation. **Mo peut reprendre l'usage
+ordinaire de pi dans l'état constaté.** L'ancienne installation Git du fournisseur est inchangée. **Six consommations
+d'autorisation de push sont conservées, aucune autorisation n'est disponible** : les quatre historiques du 28-11
+(`6563304e…`, `12b229f4…`, `1d3c641d…`, `fe2921ee…`), celle de la publication de C (`25d20208…`) et celle de la
+publication de R (`fec35125…`). Le nettoyage des résidus de fin de lot R est clos par Sol (décision `7417fe41…`) :
+voir § 9, « Nettoyage des résidus » et « Outils et gestes nés du nettoyage ». **Le candidat technique qualifié
+historique demeure `2def810f56d96bb459716efda4d409028b14de72`, arbre `b1a99caa0e31e96cbc5279dbca19781335ac764b`**
+(désignation historique du lot pi-adapt, conservée) : les qualifications natives des arbres exacts de C (`10df05fb…`)
+et de R (`70794a42…`) sont consignées à part, sous pi 0.86.0, Node 26.14.0 et Git 2.56.1, chacune dans son périmètre
+et avec sa décision ; aucune qualification générale de pi, montée de version ni mesure QD n'en est déduite. **Aucune
+phase n'est ouverte** : le lot de solidification est entamé (C et R publiés ; R1 sans code, R3 réservé, G en attente
+de ses conditions) ; la phase 4 garde sa condition d'entrée (décision sur `.agents/memory/`) ; les modèles de la
+composition proposée restent des candidats à éprouver et la configuration de modèles ne change pas.
+
+*État du 28-11 après la migration du Mac et l'adjudication M5, remplacé le 03-12 par le paragraphe ci-dessus et
+conservé — « tête distante et commit publié `b2487660…` », « quatre consommations » et « ce registre ne constate
+aucune reprise effective » y décrivent l'état du 28-11 :* branche `feat/subagent-extension`, tête
+distante documentée et commit publié `b248766012a4a16f07408caae73acb143ff40ad5` (DOCP2, portage documentaire de la
+clôture de la phase 2, parent unique `f73ad694…`), arbre `fb6affa52553ef8020f816a6a41a6f6c48cd5951`, 374 fichiers
+suivis, qui porte les textes `b396ef5c…` (`SUIVI.md`) et `f3af0b27…` (ce fichier) du 22-10. Établi le 22-10 de
+17:45:19Z à 17:45:23Z puis publié le 22-10 de 18:03:03Z à 18:03:11Z (décisions de Sol `3cbe82f9…` (réalignement des
+copies du Projet), `3bfeb4ea…` (établissement conforme), `2596c621…` (lanceur conforme, acte 2 autorisé) et
+`9bfe43ff…` (clôture du portage), relevées dans la reprise du 23-10 et le registre des résultats, §§ 92 et 93) ; la
+chaîne C1 à C4 de la phase 2 reste celle du paragraphe du 22-10 ci-dessous. **La migration du chantier vers le nouveau
+Mac est close dans le périmètre comparé** (décision M5 de Sol du 28-11, manifeste `858bd2b0…` et empreinte du texte `9e819612…`, vérifiés par Sol.
+Décision rendue selon le cadre `6b99c1b5…`,
+`c7a51aab…` et la décision R3 `6a4c0eeb…`). L'état restauré est reçu comme conforme à la référence opérationnelle dans
+les relevés comparés (HEAD et suivi local à `b2487660…`, configuration `42e28a8d…`, quatre crochets actifs, quatre
+consommations d'autorisation de push présentes avec de nouveaux inodes, **aucune autorisation disponible**) ; les
+outils présents (Git 2.56.1, Node v26.13.1, Python 3.15.2, macOS 27.2) sont reçus **pour l'usage ordinaire
+seulement**, la combinaison avec Node v26.13.1 restant hors de la qualification du profil Mac d'octobre. **La reprise
+ordinaire de pi 0.86.0 sur le nouveau Mac, quatre crochets actifs, est autorisée ; ce registre ne constate aucune
+reprise effective** : une reprise observée serait datée à part. Règle d'exploitation inchangée : tout push exige une
+autorisation exacte à usage unique, créée par l'opérateur ou sa recette, jamais par un agent ; **quatre consommations
+sont historiques et conservées** (`6563304e…`, `12b229f4…`, `1d3c641d…`, `fe2921ee…`). Les recettes d'actes futurs
+devront être adaptées et éprouvées pour le profil qu'elles utiliseront. Le candidat technique qualifié historique
+demeure `2def810f…`, arbre `b1a99caa…` ; phases 0 (niveau B), 3 (niveau A) et 2 (techniquement close dans le périmètre
+du plan v3.11) inchangées. **Aucune phase n'est ouverte** ; le lot de solidification (principe adjugé le 28-11, plan à
+soumettre) est retenu après la reprise et avant la phase 4 ; les modèles de la composition proposée sont des candidats
+à éprouver et la configuration ne change pas.
+
+*État du 22-10 après la clôture de la phase 2, remplacé le 28-11 par le paragraphe ci-dessus et conservé — « trois consommations », « tête distante et commit publié `f73ad694…` » et « aucune phase suivante n'est ouverte » y décrivent l'état du 22-10 :* branche `feat/subagent-extension`, tête distante et
 commit publié `f73ad694c14f98f01a8f1fc83a40e6d1bc514ed4` (C4 de la phase 2), arbre
 `071d7d3fab7b1010292bcc4dfe7fa2f4d7e3389d`, au bout de quatre commits à parents uniques posés sur
 `0237b74e949eb1a826d491751216f758324f715d` (DOC3, commit documentaire de la clôture de la phase 3, arbre
@@ -48,7 +104,7 @@ arbre `cffdccabbd958e22c5a30a249a40007eb02d2647`, au-dessus de `32e2b3cb7c1d014d
 distante et commit publié `8ac87262ed01f38ad5e19dbf375a9420f04bcaf6` (POST-3b, commit documentaire, parent
 unique `aa0fc55c…`), arbre documentaire `a53c81ef3de406c5e83b3761f52a837544474ceb`. *État du 14-10, conservé :* commit publié
 `6a73e9ee1a84aad73e36756dad5556509a6019f9` (POST-2), arbre documentaire
-`77d12c5b89cd1ccb4eadfbe363231168955f86df`. Sept éléments, distincts (le sixième ajouté le 16-10, le septième le 22-10) :
+`77d12c5b89cd1ccb4eadfbe363231168955f86df`. Neuf éléments, distincts (le sixième ajouté le 16-10, le septième le 22-10, le huitième le 28-11, le neuvième le 03-12) :
 
 - **LOT-PI-ADAPT, clos le 13-10, niveau A, neutre sur pi 0.86.0** — commit
   `2def810f56d96bb459716efda4d409028b14de72`, parent `b54532045e1305bd48ee93ea8fdebdcca534b847`, arbre
@@ -104,6 +160,26 @@ unique `aa0fc55c…`), arbre documentaire `a53c81ef3de406c5e83b3761f52a837544474
   identité nouvelle et distincte. La reprise ordinaire de pi 0.86.0 est **autorisée**, non constatée. **La
   clôture ne ferme ni les dettes historiques ni les limites reçues** (§ 5, § 8). Détail, preuves, portées et
   passages remplacés : `SUIVI.md`, *Ce qui est fait*, « Phase 2 — clôture ».
+- **DOCP2 et migration du Mac : close par M5 (28-11), reprise autorisée et non constatée** — DOCP2 `b2487660…` (arbre
+  `fb6affa5…`), établi et publié le 22-10, porte les textes du 22-10 ; la quatrième consommation d'autorisation de
+  push (`fe2921ee…`) est celle de sa publication. La migration vers le nouveau Mac est close dans le périmètre comparé
+  : restauration déclarée par Mo le 25-11 depuis l'instantané `2026-10-23-101712`, restitution et relevé après
+  restauration rapprochés par la construction (M3, manifeste `ff0c21c3…`, 16/16 ; 194/194 pièces avant et après, 168
+  identiques et 26 différentes), état du dépôt conforme (P-a) ; différences d'outillage reçues pour l'usage ordinaire
+  seulement (D1, P-b), mode du répertoire personnel (D2), mtime de `~/.pi/agent` (D3, cause non vérifiée), provenance
+  réservée (D4) et écart documentaire de la boîte (D5, P-e) reçus avec leurs bornes. **Cela ne qualifie aucune version
+  d'outil ni de pi et ne ferme aucune dette.** Détail : `SUIVI.md`, *Ce qui est fait*, « DOCP2 et migration du Mac ».
+- **Lots C et R du lot de solidification, établis et publiés le 03-12 ; nettoyage des résidus de R clos** — C : commit
+  `2fd5e3a6…`, arbre `10df05fb…`, parent `b2487660…`, delta de 22 chemins, qualifié nativement le 02-12 ; R : commit
+  `0c725d46…`, arbre `70794a42…`, parent `2fd5e3a6…`, delta de 10 chemins, provenance native exacte des outils (R2) et
+  épinglage des paquets npm (R4), qualification native conforme le 03-12, publication par Mo sur autorisation à usage
+  unique consommée. Premier démarrage conforme (`@tmustier/pi-raw-paste` 0.1.3 et `pi-deepseek-provider` 3.0.4,
+  vérifiés et évalués ; l'appel des fabriques reste hors observation). Nettoyage : 18 sous-arbres de passages natifs
+  supprimés (538,5 Gio mesurés), 41 répertoires temporaires mis à l'écart, 12 anciens artefacts de pi supprimés (5,63
+  Gio), 109 paquets exclusifs retirés au total, dont les trois paquets visés et 106 dépendances propres. L'inventaire
+  initial rattachait dix alertes à la chaîne de pi-claude-bridge. L'audit après retrait a rendu le code 0 et un total
+  nul. **Cela ne qualifie pas pi en général, n'ouvre aucune phase et ne ferme aucune dette.** Détail : `SUIVI.md`, *Ce
+  qui est fait*, « Lots C et R du lot de solidification, premier démarrage de pi et nettoyage des résidus ».
 
 *Ordre de la suite (adjugé le 08-10, repris aux clôtures des phases 0, 3 et 2) :* LOT-PI-ADAPT clos, POST-1,
 POST-2, POST-3 et POST-3b achevés, POST-3c, phase 0, phase 3 et phase 2 publiés (phase 0 achevée au niveau B,
@@ -112,6 +188,27 @@ plan v3.11) → 4 → 5 → 6 → 7 → 8 → 9 → phase 9b (versions, dont mon
 l'environnement final de 9b → phase 10 (modèles). **Une phase par lot**, après plan adjugé. **Aucune phase
 suivante n'est ouverte** ; la phase 4 garde sa condition d'entrée (décision sur `.agents/memory/`). Aucune
 phase, montée de pi ni QD n'est lancée par ce portage. Détail : `SUIVI.md`.
+
+*Précisé le 28-11 (migration du Mac et lot de solidification) :* la migration est close dans le périmètre comparé et
+la reprise ordinaire de pi 0.86.0 est autorisée (M5) ; **aucune phase n'est ouverte**. Le lot de solidification, dont
+le principe est adjugé le 28-11 (`c7a51aab…`, P1), s'insère après la reprise et avant la phase 4 — diagnostic de pi
+1.7.0 en bac d'abord (non qualifiant), puis contrats manquants, réduction ciblée des dépendances fragiles et gardes
+appuyées sur Git et le système. L’adaptation en bac et le diagnostic relèvent de P2. La construction du reste du
+lot attend son plan. La phase 4 garde sa condition d’entrée. Le calendrier des phases 9b et 10 est réservé au retour du diagnostic. Détail : § 10 et `SUIVI.md`. *Ordre du 22-10,
+conservé ci-dessus :* il ne comporte pas le lot.
+
+*Précisé le 03-12 (lots C et R, premier démarrage, nettoyage des résidus ; arbitrages de Sol, décision `005a7cc6…`) :*
+le lot de solidification est entamé : C et R sont établis et publiés le 03-12. Le rattachement se fait au plan du lot
+de solidification et à son addendum : C traite les contrats et la liaison d'identité ; R2 porte sur la provenance
+native des outils et R4 sur les épinglages ; R1 reste sans code et R3 est réservé ; G attend ses conditions, G1 étant
+un relevé des crochets et G2 une étude ; l'extraction d'`index.ts` reste hors lot. Les cases du plan restent telles
+quelles. L'ordre du 28-11 (diagnostic de pi 1.7.0, contrats, surfaces fragiles, gardes appuyées sur Git et le système)
+n'est pas modifié. Le diagnostic de pi 1.7.0 a été livré le 30 novembre. La campagne cible non qualifiante a été
+exécutée en bac Linux sous Node 22.22.0. Elle compte 25 exécutions, deux empêchées avant lancement et 81 verdicts
+satisfaits sur 82. La seconde campagne cible sous Node 26 reste suspendue. Le témoin sous Node 26 est devenu conforme
+lors du rejeu distinct sous pi 0.86.0. La montée et le calendrier des phases 9b et 10 restent réservés à leurs
+décisions propres. Le diagnostic reste premier dans l'ordre historique. La phase 4 garde sa condition d'entrée.
+**Aucune phase n'est ouverte.** Détail : § 10 et `SUIVI.md`.
 
 *Ordre du 16-10, à la clôture de la phase 3, remplacé le 22-10 et conservé :* LOT-PI-ADAPT clos, POST-1, POST-2, POST-3 et POST-3b achevés, POST-3c, phase 0 et phase
 3 publiés (phase 0 achevée au niveau B, attribution non établie ; phase 3 achevée au niveau A) → **phase 2, sur
@@ -223,6 +320,9 @@ dépend pas de la persistance d'historique.
 `pi-lint-gate`, `pi-project-brief`, `pi-secret-gate`, `pi-session-journal`, `subagent`,
 `subagent-footer`. Deux paquets externes, **non épinglés** : `@tmustier/pi-raw-paste` (npm) et
 `monotykamary/pi-deepseek-provider` (git). pi épinglé à **0.86.0** pour le pilote.
+*[03-12] Depuis le lot R, les deux paquets externes sont épinglés en npm — `@tmustier/pi-raw-paste` 0.1.3 et
+`pi-deepseek-provider` 3.0.4 — et vérifiés par `bin/verifier-paquets` ; l'ancienne installation Git du fournisseur est
+conservée. La mention « non épinglés » ci-dessus décrit l'état antérieur au lot R.*
 
 ---
 
@@ -662,6 +762,12 @@ qui est prouvé.
 | **Autorisations de push : trois consommations historiques, aucune disponible** *(22-10)* | Consommées une fois chacune, conservées sous leurs noms et à leurs empreintes (`6563304e…`, `12b229f4…`, `1d3c641d…`) ; la troisième, créée exclusivement par la recette de l'acte 2, est celle du push de C4. Aucune suppression, remise à disposition ni recréation n'est autorisée ; l'inventaire porte sur `~/.pi/.allow-push*`, non sur tout `~/.pi`. Règle d'exploitation inchangée : exacte, à usage unique, créée par l'opérateur ou sa recette, jamais par un agent |
 | **Reprise de pi 0.86.0 : autorisée, non constatée** *(22-10)* | La décision autorise Mo à reprendre l'usage ordinaire, quatre crochets actifs ; Sol ne lance pas pi et ne constate rien. « Reprise autorisée » n'est pas « reprise constatée » : une reprise observée serait datée à part. La reprise ne crée aucune autorisation de push et n'ouvre aucun changement de configuration ni d'outillage |
 | **Prochaine phase : aucune n'est ouverte** *(22-10)* | L'ordre du 08-10 reste inchangé ; la phase 4 garde sa condition d'entrée (décision sur `.agents/memory/`). Aucun prototype, essai de phase suivante, mesure QD ni montée de pi n'est autorisé par ce portage. maxParallel reste en phase 8, la montée de pi en phase 9b |
+| **Migration du chantier vers le nouveau Mac : close dans le périmètre comparé** *(28-11)* | Décision M5 (manifeste `858bd2b0…`). État restauré reçu conforme à la référence (HEAD `b2487660…`, configuration `42e28a8d…`, quatre crochets, quatre consommations, aucune autorisation disponible). Différences d'outillage (Git 2.56.1, Node v26.13.1, Python 3.15.2, macOS 27.2) reçues pour l'usage ordinaire seulement ; Node v26.13.1 hors de la qualification du profil Mac d'octobre. Restauration, instantané `2026-10-23-101712` et provenance des décisions postérieures au relevé final : déclarations ou réserves. Time Machine non vérifié ; cause de la mtime de `~/.pi/agent` non vérifiée. Ne qualifie aucune version et ne ferme aucune dette |
+| **Reprise de pi 0.86.0 sur le nouveau Mac : autorisée, non constatée** *(28-11)* | Quatre crochets actifs. « Reprise autorisée » n'est pas « reprise constatée » : une reprise observée serait datée à part. N'ouvre ni changement de configuration, ni installation, ni montée de pi, ni application des choix de modèles. Le diagnostic isolé de pi 1.7.0 peut suivre M5 (P2) |
+| **Autorisations de push : quatre consommations historiques, aucune disponible** *(28-11)* | Remplace la ligne du 22-10 (« trois consommations »), conservée comme historique : la quatrième (`fe2921ee…`) est celle de la publication de DOCP2. Mêmes règles : aucune suppression, remise à disposition ni recréation ; exacte, à usage unique, créée par l'opérateur ou sa recette, jamais par un agent. Les quatre sont les conservations d'entrée d'une éventuelle recette documentaire |
+| **Recettes d'actes futurs : à adapter au profil qu'elles utiliseront** *(28-11)* | Les épingles des recettes historiques (Git 2.56.0, Node v26.12.0) gardent leur domaine de validité ; l'outillage présent (Git 2.56.1, Node v26.13.1) n'est pas qualifié par M5. Avant tout acte qui en dépend, l'épingle Git et le verrou Node du profil réellement utilisé sont présentés et prouvés, puis adjugés par Sol dans le dossier d'acte |
+| **Lot de solidification : retenu après la reprise et avant la phase 4** *(28-11)* | Principe adjugé (`c7a51aab…`, P1), plan à soumettre : diagnostic de pi 1.7.0 en bac d'abord, puis contrats manquants, réduction ciblée des surfaces fragiles, gardes appuyées sur Git et le système ; extraction d'`index.ts` optionnelle. Le lot n'est pas une phase numérotée ; l'ordre du 08-10 est inchangé ; la phase 4 garde sa condition d'entrée ; le calendrier de 9b et 10 est réservé au retour du diagnostic |
+| **Composition des modèles : candidats à éprouver, configuration inchangée** *(28-11)* | Trois éditeurs distincts pour worker, reviewer et advisor sur toute combinaison activable, un repli qualifié par rôle ; Sonnet reste le reviewer principal. Les candidats et leurs accès sont éprouvés avant toute activation, sur adjudication ; les données client exigent les conditions du trajet réellement utilisé. Détail : § 10 |
 
 ---
 
@@ -945,6 +1051,28 @@ jusqu'à leur préparation), coût de la bascule (phase 6), O-P2-1 (phase 7). *R
 ; O2-1 ; O2-4 et portabilité ; P3 non clos ; littéraux factices des tests ; TOKEN_SOURCES ; backlog B1 à B10 du
 plan de phase 3 (`66e79b46…`, hors dépôt) ; dettes de sécurité historiques ci-dessus.
 
+**Statut à la migration du Mac (28-11), précisions soumises à Sol.** *Aucune dette historique n'est fermée par M5.*
+*Réserves reçues, sans fermeture :* la combinaison avec Node v26.13.1 (et Git 2.56.1) n'est pas qualifiée ; le
+contrôle Time Machine est non vérifié (diagnostic de montage Code=18) ; la cause de la mtime de `~/.pi/agent` est non
+vérifiée (P-d) ; la provenance des décisions de Sol postérieures au relevé final est non établie (D4) ; la
+restauration et l'instantané sont des déclarations de Mo ; la boîte d'attente est en écart documentaire déclaré (D5),
+sa régularisation attendant l'adjudication du dossier préparé ; un `git status` ordinaire peut rafraîchir `.git/index`
+(P-g). Le retour du répertoire personnel au mode 0750 est documenté par le relevé du 28-11 (`cb839ac0…`, P-c).
+*Restent ouvertes, inchangées :* O1-4 ; O2-1 ; O2-4 et portabilité ; P3 non clos ; littéraux factices des tests ;
+TOKEN_SOURCES ; backlog B1 à B10 du plan de phase 3 (`66e79b46…`, hors dépôt) ; limites propres à la phase 2 ; dettes
+de sécurité historiques ci-dessus.
+
+**Statut au 03-12 (lots C et R, nettoyage des résidus de R).** *Aucune dette historique n'est fermée par ces lots ni
+par le nettoyage.* *Écarts non établis, inscrits en dette (décision `005a7cc6…`) :* l'espace libre a augmenté de 547,1
+Gio pour 538,5 Gio mesurés en T1 (écart de 8,6 Gio, cause indéterminée) et de 4,59 Gio pour 5,63 Gio mesurés en T3
+(écart de 1,04 Gio, cause indéterminée) ; aucune investigation n'est ouverte. *Limites reçues de la qualification
+native de R :* la ligne affichée du relevé à blanc manque au retour (l'analyse en lecture seule des trois fichiers
+transmis donne « hors-ligne », code zéro) ; le nombre indiqué pour les fichiers temporaires de M6 est une borne
+inférieure, issue d'un comptage interrompu. *Preuve de chargement des paquets externes :* bornée à l'évaluation
+réussie des points d'entrée et au type de l'export par défaut ; l'appel des fabriques reste hors observation.
+*Conservées en place, sauf décision distincte :* la sauvegarde du préfixe npm et la copie de répétition, les dossiers
+mis à l'écart et les dossiers de preuve.
+
 ---
 
 ## 9. Méthode — comment un changement entre dans le dépôt
@@ -1058,6 +1186,17 @@ sans garantie de continuité entre observations. Les quatre crochets sont resté
 sans contournement, et la reprise ordinaire de pi 0.86.0 qui les accompagne est autorisée, non constatée par ce
 registre.
 
+*Précisé le 28-11 (migration du Mac).* Le profil observé sur le nouveau Mac (Git 2.56.1, Node v26.13.1, Python 3.15.2,
+macOS 27.2, `/bin/bash` en 3.2.57 d'un binaire différent) n'est pas celui de l'acte 1 du 22-10 (Node v26.12.0, Git
+2.56.0) : M5 le reçoit pour l'usage ordinaire seulement, sans le qualifier. Une recette d'acte future est adaptée et
+éprouvée pour l'environnement qu'elle utilisera : l'épingle Git et le verrou Node du profil réellement utilisé sont
+présentés et prouvés dans le dossier d'acte, puis adjugés par Sol ; les épingles historiques gardent leur domaine de
+validité. Le décompte des autorisations de push est de **quatre** consommations historiques (`6563304e…`, `12b229f4…`,
+`1d3c641d…`, `fe2921ee…`), aucune disponible, la quatrième étant celle de la publication de DOCP2 : le « trois » du
+paragraphe du 22-10 est conservé comme historique. Les lectures de qualification gardent `--no-optional-locks` ; un
+`git status` ordinaire peut rafraîchir `.git/index` sans que les entrées d'index ni leur relation à HEAD changent
+(P-g).
+
 **Une phase par lot (08-10).** Une phase ne devient un lot qu'après un plan adjugé : objectif commun,
 périmètre exact, qualification bornée, retour arrière défini. Les conditions d'entrée restent : mesure A
 avant tout changement de contexte, banc avant tout allègement, gel et pilote avant l'intégration.
@@ -1089,3 +1228,184 @@ Sa base publiée est le commit `f73ad694…`. Son établissement et sa publicati
 propre ; son push exigerait, comme tout push de ce dépôt, une autorisation exacte à usage unique (§ 8). Les
 trois consommations historiques sont les conservations d'entrée d'une éventuelle recette documentaire : la
 troisième ne peut être omise pour réemployer une garde à deux historiques.
+
+*Portage de la migration du Mac et des arbitrages du 28-11 (28-11) :* même régime. Il ne touche que `SUIVI.md` et
+`CHANTIER.md` ; aucun fichier de code n'y entre ; la boîte privée et le registre des résultats restent hors dépôt et
+hors push. Sa base publiée est le commit `b2487660…` (DOCP2). Son établissement et sa publication auraient chacun leur
+autorisation propre ; son push exigerait, comme tout push de ce dépôt, une autorisation exacte à usage unique (§ 8).
+Les quatre consommations historiques sont les conservations d'entrée d'une éventuelle recette documentaire : aucune ne
+peut être omise pour réemployer une garde à trois historiques.
+
+*Précision du 03-12 :* les quatre consommations historiques du paragraphe précédent sont l'état du 28-11. La future
+recette de portage documentaire part de R publié (`0c725d46…`) et compte six consommations historiques en entrée
+(`6563304e…`, `12b229f4…`, `1d3c641d…`, `fe2921ee…`, `25d20208…`, `fec35125…`), aucune ne pouvant être omise.
+
+**Nettoyage des résidus avant toute nouvelle discussion et avant chaque mise à jour du suivi (règle permanente du
+03-12).** Avant chaque ouverture d'une nouvelle discussion et avant chaque mise à jour du suivi par Sonnet, effectuer
+le nettoyage des résidus. Appliquer les adjudications et autorisations propres aux gestes proposés. Reprendre cette
+règle dans les prompts des nouvelles conversations. Pour la mise à jour du 03-12, le nettoyage est fait : lot R clos
+par Sol (décision `7417fe41…`). Les anciens lots de septembre sont conservés (Q-N5). Restent en place, sauf décision
+distincte : la sauvegarde du préfixe npm et la copie de répétition, les dossiers mis à l'écart et les dossiers de
+preuve.
+
+**Outils et gestes nés du nettoyage (03-12).**
+
+- *Parcours par descripteurs.* La mesure du tri a échoué sur des chemins de stimulus qui dépassaient la limite de 1
+  024 octets annoncée par le Mac. La recette s'est arrêtée avant le retrait. Le correctif utilise des opérations
+  relatives aux descripteurs, avec l'outil `arbre-fd.py` sous le Python épinglé (modes `capacites`, `mesurer`,
+  `supprimer`, `fichier`) : capacités vérifiées avant tout geste, répertoires ouverts sans suivre de lien, descendants
+  traités par leur nom local et le descripteur du parent sans reconstituer de chemin long, identité de la racine
+  comparée au plan, périphérique de chaque entrée contrôlé, relecture de l'identité juste avant chaque retrait (même
+  périphérique, même inode, type attendu), racine retirée en dernier, cible comptée seulement après disparition
+  constatée, arrêt au premier écart avec état partiel conservé.
+- *Mises à l'écart.* Déplacements par renommage exclusif (`renommer-excl.py`), sans suppression ni écrasement. Pour M0
+  (mise à l'écart du journal du lancement arrêté), l'état « renommage effectué, vérification incomplète » est consigné
+  dès le code 0 du renommage ; il n'est confirmé « mise à l'écart vérifiée » qu'après les contrôles d'identité, de
+  liste exacte et d'empreintes à destination ; sur échec d'un contrôle après le renommage, le déplacement déjà fait
+  est annoncé et l'on s'arrête avant V1. Les déplacements de T2 sont établis par le renommage exclusif et l'identité
+  d'origine conservée.
+- *npm.* Répétition sur une copie identique au relevé, comparée octet pour octet avant le premier retrait ; retraits
+  bornés par un graphe tiré du verrou et de l'installé (dépendances propres des paquets retirés, hors dépendances
+  partagées avec les paquets déclarés) ; mode local imposé à toute commande npm ; audit concluant seulement avec le
+  code 0 et un rapport valide dont le total est nul ; un échec après le geste garde le retrait, son état et la
+  sauvegarde (« retrait effectué, audit non concluant »).
+
+---
+
+## 10. Migration hors Claude, harnais, solidité et modèles — arbitrages du 28-11
+
+*Mo met fin à son abonnement Claude. Sonnet reste le reviewer principal selon le § 5. La configuration
+applicable est celle du chantier. HC-1 est retenu comme protocole d’évaluation. HC-2 et HC-4 attendent leurs
+plans. Le lot de solidification est placé après la reprise adjugée et avant la phase 4. Voir `SUIVI.md`,
+« Lot de solidification » et « Migration hors Claude ».*
+
+### Décisions du § 5 que ces propositions rouvriraient
+
+| Décision actuelle (§ 5) | Proposition | Élément nouveau invoqué | État |
+|:--|:--|:--|:--|
+| **Le reviewer reste sur Sonnet** | HC-1 révisé | Sonnet 5.5 en `medium` comme cible principale. GLM-5.3 candidat au repli et à deux semaines de revue fantôme appariée | Protocole retenu. Passage éventuel en principal sur adjudication, avec 80 % des constats valides de Sonnet, faux positifs comparables, examen des omissions graves et confirmation écrite de Z.ai couvrant l’offre. Les données client exigent cette confirmation avant envoi. |
+| **Le reviewer n'a ni `bash` ni `grep` ni `find`** | HC-2 : outils de lecture pour que le reviewer ne juge pas sur le diff seul | Besoin de rappel avec un autre modèle | Non adjugé. **Réserve de Mo (24-11) :** `bash` est contraire à la décision du 26-08 (scout, trois contournements) ; alternatives : `grep` et `find` avec le diff injecté, ou un outil `git_diff` typé en lecture seule. Le choix est ouvert |
+| **Reviewer déclaré `anthropic/claude-sonnet-5`** | Sonnet 5.5 en `medium` comme cible principale | Accès et identité exacte à éprouver | La cible est retenue pour essai. L’activation sera adjugée sur les résultats. |
+| **Régime bundle détecté par la présence de quatre fichiers à la racine** (fin du § 7, « Risque de classification accepté ») | HC-4 (1) : bundle déposé dans `.forge/`, détection sur `.forge/ARCHITECTURE.md` et `.forge/INSTRUCTIONS.md`, sans double détection | Nouvelle version de Strategic Forge | Non adjugé. La détection actuelle tient. **Retour à deux fichiers** (`.forge/ARCHITECTURE.md` et `.forge/INSTRUCTIONS.md`) alors que « Risque de classification accepté » juge la détection par quatre fichiers « bien plus forte que les deux exigés auparavant » : le risque accepté (heuristique de provenance) est à réévaluer au plan |
+| **`claude/` n'est pas chargé par pi ; Forge est une skill Claude.ai qui tourne en amont** (§ 2) | HC-4 : Forge s'exécute dans pi, skill déposée dans `~/.agents/skills/strategic-forge/` | Fin de l'abonnement ; skill définitive produite | Non adjugé ; rapprochement relevé par ce suivi, non proposé par Mo. Si adopté, ce passage du § 2 et l'item « copie de Strategic Forge installée sur Claude.ai » (`SUIVI.md`, hors phase) sont à réécrire. **Question :** où vit la source versionnée, dans le dépôt (`claude/strategic-forge/`) ou dans le dossier d'agents de l'utilisateur |
+| **L'advisor est en service sur `grok-4.6`** (§ 5, § 6) | HC-4 (8) : contre-expertise du bundle par l'advisor | Mo : l'advisor tourne déjà sous Grok | Concordant. Le point devient « comparer `advisor.md` existant au prompt et au schéma proposés par le document de Mo ». *[28-11]* Voir la ligne suivante : l'advisor changerait de modèle |
+| **Advisor sur `grok-4.6`** (§ 6) | Gemini 4 Neon `high`, Grok 4.7 `xhigh` en repli | Vérifier accès dans pi, contre-expertise et schéma de réponse | Candidats à éprouver. Une combinaison activable maintient trois éditeurs distincts. |
+| **Worker sur `openai-codex/gpt-5.6-terra`, `high`** (§ 1) | GPT-6.2 Sol `medium` pour le worker et l’integration-worker, API OpenAI en repli d’accès | 15 tâches, coût par unité intégrée et reprises | Candidats à éprouver. |
+| **Scout sur `deepseek/deepseek-flash`** (§ 1) | GPT-6 Luna `low`, Haiku 5.5 `low` en repli | 30 questions de localisation, exactitude et temps réel | Candidats à éprouver. Les conditions de données s’appliquent au mode d’accès. |
+| **Orchestrateur sur `gpt-5.6-sol`** (`settings.json`) | GPT-6.2 Sol `high`, API OpenAI en repli d’accès | Épreuve de découpage et de bascule | Candidats à éprouver. |
+| **Phase 10 — modèles après les lots mesurés** | Composition envisagée avec la montée | Le support natif GPT-6.2 arrive dans pi 1.6.0 selon le changelog de pi | Calendrier réservé au retour du diagnostic. |
+| **Montée de pi en phase 9b** | Diagnostic 1.7.0 après M5 (P2 de `c7a51aab…`) | Le harnais versionné ne reconnaît que la contre-épreuve 0.99.0 et le générateur attend un shrinkwrap | Adaptation en bac et diagnostic autorisés après reprise. Montée réservée au retour. |
+| **Une phase par lot et niveaux A, B, C** (§ 9) | Deux revues, plan et livraison, avec des preuves de CI sous Linux et macOS | Réduire les allers-retours | Principe retenu. Le plan fixe la frontière A/B et la portée des preuves. Les actes gardent leurs autorisations propres. |
+
+### Solidité face aux mises à jour de pi — ordre retenu le 28-11
+
+*Prolonge la couche d'adaptation du § 3 (LOT-PI-ADAPT, niveau A, neutre sur 0.86.0). Constat établi le 28-11 par
+lecture du code du dépôt publié (tête `b248766`) et de son registre `tests/pi-surface.json` :* le moteur
+`subagent-only/` (≈ 16 500 lignes) n'importe pas pi, sauf `envelope/envelope.ts` et `role-guard.ts` (≈ 500 lignes,
+chargés dans les enfants). `extensions/subagent/index.ts` (7 368 lignes) ne touche pi que par 2 commandes,
+7 abonnements, 1 outil, la liste des outils (`getAllTools`, `getActiveTools`, `setActiveTools`) et quelques champs de
+`ctx`. Le registre compte 77 surfaces de production : 36 sous contrat, 32 dans la couche, 9 hors couche.
+
+- **Ce que cela corrige.** L'hypothèse du 27-11 (« tout est mêlé à pi ») est fausse : le contact est étroit et déjà
+  largement verrouillé par les contrats C1–C8, et la contre-épreuve versionnée couvre le seul cas 0.99.0. Sortir la logique d'`index.ts` ne réduirait pas, seul, le risque de casse ; sa valeur est la
+  testabilité et la portabilité vers un autre harnais. Elle devient optionnelle.
+- **Les surfaces les plus fragiles.** (1) La composition du prompt dans `before_agent_start`, qui écrit dans les
+  options internes du prompt et dépend de `system-prompt.js` (Q-P2-22), hors de portée du reconnaisseur (limite Q9).
+  (2) La provenance des outils natifs (C3, garde P0-B), déjà cassée par 0.99.0. (3) Les enfants : options de ligne de
+  commande (C6), flux JSON (C7), schéma de `submit`. (4) `compaction-guard`, qui contourne un défaut de pi 0.86.0.
+  (5) `session_tree` et `tool_execution_end`, hors contrat ; `PI_VERSION_QUALIFIEE`, déclarative (O1-4). (6) Les
+  paquets non épinglés.
+- **Ordre retenu.** Après la reprise, d’abord le diagnostic de pi 1.7.0 (contre-épreuve, non qualifiante) ; puis combler les
+  trous des contrats ; puis réduire les surfaces fragiles quand c'est bon marché ; enfin, gardes appuyées sur git et
+  le système. L'extraction d'`index.ts` se décide après le diagnostic.
+- **Articulation avec les invariants.** Cohérent avec le 2ᵉ invariant (ce qui est permanent est du code) et avec la
+  leçon « un contrôle placé après ce qu'il doit couvrir ne couvre rien » : le diagnostic et les contrats précèdent
+  toute porte et toute correction. Le 1ᵉʳ invariant n'est pas touché. L'arrêt V5-R du 21-10 venait du chargement du
+  moteur par le chargeur de pi (jiti) sous une autre version de Node. La qualification de ce point repose sur l’instrument externe D1′.
+- **Coût et effet attendus.** Le diagnostic demande une pièce nouvelle, l'identité de la version visée ; le reste se
+  chiffre au plan. Aucun effet attendu sur la réactivité ni sur les tokens.
+
+*Avancement au 03-12 (rattachement arbitré par Sol, décision `005a7cc6…`).* Le rattachement se fait au plan du lot de
+solidification et à son addendum : C traite les contrats et la liaison d'identité ; R2 porte sur la provenance native
+des outils et R4 sur les épinglages ; R1 reste sans code et R3 est réservé ; G attend ses conditions, G1 étant un
+relevé des crochets et G2 une étude ; l'extraction d'`index.ts` reste hors lot. Les cases du plan restent telles
+quelles. C : delta de 22 chemins, qualification native du 02-12. R : delta de 10 chemins, épinglages vérifiés par
+`bin/verifier-paquets`, qualification native du 03-12 ; la provenance des outils natifs et les paquets non épinglés de
+la liste ci-dessus sont traités dans ce périmètre. Le diagnostic de pi 1.7.0 a été livré le 30 novembre. La campagne
+cible non qualifiante a été exécutée en bac Linux sous Node 22.22.0. Elle compte 25 exécutions, deux empêchées avant
+lancement et 81 verdicts satisfaits sur 82. La seconde campagne cible sous Node 26 reste suspendue. Le témoin sous
+Node 26 est devenu conforme lors du rejeu distinct sous pi 0.86.0. La montée et le calendrier des phases 9b et 10
+restent réservés à leurs décisions propres. Le diagnostic reste premier dans l'ordre historique. *Qualifications
+natives, consignées à part (la désignation historique du lot pi-adapt, `2def810f…`, est conservée) :* C, arbre
+`10df05fb…`, décision `d6e969ea…` (02-12) ; R, arbre `70794a42…`, décision `f2926083…` (03-12) ; sous pi 0.86.0, Node
+26.14.0 et Git 2.56.1, chacune dans son périmètre.
+
+### Points d'articulation avec les invariants du § 3
+
+- **2ᵉ invariant (ce qui est permanent est du code).** HC-4 (4) fait exécuter la commande de vérification par
+  l'orchestrateur et non par déclaration du worker : cohérent avec le garde-fou « ne jamais brancher une garde sur
+  un champ que le modèle remplit lui-même ». HC-4 (2) est en revanche une **phrase** de l'`AGENTS.md` global (pas de
+  régime bundle dans une session Forge), avec une variante plus dure (profil ou variable d'environnement dédiés) seulement si la phrase échoue : à
+  juger au plan contre ce même invariant.
+- **1ᵉʳ invariant (même configuration avec et sans bundle).** Le déplacement du bundle dans `.forge/` ne change pas
+  ce principe ; il change l'endroit où le régime se détecte. HC-4 (7) place le protocole des trois cas et le journal
+  d'écarts dans l'`AGENTS.md` global, donc hors bundle : cohérent.
+- **« Un enfant n'hérite de rien ».** HC-4 (3) exclut `.forge/` du brief de `pi-project-brief`, pour qu'aucun
+  sous-agent ne reçoive le bundle par la bande : cohérent avec la règle actuelle. Toute articulation du brief et de
+  la mémoire portable (phase 4) doit la respecter.
+- **Séparation des éditeurs.** Elle s’applique au worker, au reviewer et à l’advisor, y compris après bascule.
+  Si Grok 4.7 sert de repli au reviewer, le repli advisor chez xAI est incompatible avec cette combinaison.
+  Les modèles et voies d’accès sont des candidats à éprouver avant activation.
+
+### Propositions du 24-11 sur le harnais, rattachées aux phases
+
+*Source examinée : un article de Daniel Moka (Craft Better Software, 24-11-2026), douze patterns de harnais,
+confrontés à l'état de pi. Limites de la source : les seuils (90 %, 200 lignes) viennent du mini-harnais de
+l'auteur ; aucune mesure ; l'article accompagne la vente d'un cours. Les six patterns déjà couverts par pi (fichier
+d'instructions, sous-agents isolés, parallèle en worktrees, outils spécialisés, mode plan écarté, outils à la demande)
+n'ajoutent rien ; le mode plan reste écarté (Forge en amont, plan gelé, adjudication).*
+
+| Proposition | Rattachement proposé | Précision |
+|:--|:--|:--|
+| Porte de preuve en fin de worker, remontée en priorité | Migration hors Claude, avant la validation de HC-1 ; item existant de la phase 8 ; ou phase 5 (non décidé). *[28-11]* Ou lot de solidification | Preuve tirée de l'arbre et du diff, jamais d'un champ rempli par le worker ; refus motivé, une relance, puis échec nommé ; à joindre : « Aucun événement d'après-appel » (C6.4). Articuler avec HC-4 (4), une seule règle de « fini » |
+| Plafond dur codé sur ce que `/brief` injecte ; articulation `.pi/BRIEF.md` / `.agents/memory/` / `.forge/` | Phase 4 | `.forge/` porte l'intention, `.agents/memory/` l'état, `BRIEF` une vue dérivée ou fondue dans `HANDOFF` ; condition d'entrée inchangée |
+| Refonte de `/brief` (item 2D) | Avancée de la phase 7 à la phase 4 | Six points de solidité à porter au plan (`SUIVI.md`, phase 7) ; O-P2-1 reste en phase 7 ; une seule révision de `pi-project-brief` pour ce chantier et HC-4 |
+| Classification des commandes de `bash-guard` | Phase 8, avec la sandbox OS | Garde lexicale par construction ; la seconde ligne reste la sandbox OS |
+| Compaction : sorties de `read` anciennes résumées avant le résumé | Phase 6, après mesure | Effet sur le cache à mesurer |
+| Consolidation de la mémoire | Après la phase 4 | Diff proposé à l'opérateur, jamais de réécriture silencieuse |
+
+### Questions relevées par ce suivi, à soumettre à Sol au plan de chaque phase (si Mo le décide)
+
+1. HC-1 : protocole révisé retenu le 28-11. Le plan fixe le corpus apparié, la validation des constats,
+   les métriques et la qualification du repli. Toute activation ou promotion revient à adjudication.
+2. HC-2 : quelle forme de lecture pour le reviewer, au regard de la décision du 26-08 ?
+3. HC-4 : où vit la source versionnée de la skill ; quel est l'ordre entre le dépôt de la skill dans pi et les
+   huit réglages ; la détection par deux noms de fichiers suffit-elle, ou faut-il le marqueur produit par Forge
+   que le § 7 (« Risque de classification accepté ») envisageait ?
+4. Porte de preuve : rattachement (migration, phase 5 ou phase 8), preuve minimale, durée maximale de la suite.
+5. Déplacement de `/brief` de la phase 7 à la phase 4.
+6. HC-4 et phase 7 : sans bundle, que fait pi — proposer `/skill:strategic-forge`, ou cadrer seul (item « Cadrer un
+   sujet par questions quand il n'y a pas de bundle » de `SUIVI.md`, phase 7) ?
+7. Lot de solidification : placé après la reprise et avant la phase 4. Diagnostic 1.7.0, contrats manquants,
+   dépendances fragiles, puis gardes Git et système. Extraction d’`index.ts` optionnelle. Plan à soumettre
+   sur le retour du diagnostic, identité d’installation et diff de l’adaptation en bac joints.
+8. Montée et phase 10 : calendrier réservé au retour du diagnostic.
+9. Méthode : deux revues de dossier et CI retenues au plan. La frontière A/B et la portée des preuves
+   seront adjugées au plan. Les autorisations d’actes restent propres à chaque acte.
+10. Modèles : trois éditeurs distincts sur toute combinaison active et un repli qualifié par rôle.
+    Éprouver les candidats et les bascules. Avant données client, vérifier les conditions du trajet
+    réellement utilisé. Le réglage des environnements complets Codex est distinct du réglage ChatGPT
+    applicable aux conversations et tâches Codex.
+11. Lots C, R et G, diagnostic de pi 1.7.0 — *arbitré le 03-12 (`005a7cc6…`)* : G attend ses conditions, le
+    rattachement est consigné, les cases du plan restent en l'état, l'extraction d'`index.ts` reste hors lot ; le
+    diagnostic a été livré le 30-11 (voir « Avancement au 03-12 »).
+12. Référence technique — *arbitré le 03-12 (`005a7cc6…`)* : la désignation historique du lot pi-adapt (`2def810f…`)
+    est conservée ; les qualifications natives des arbres exacts de C (`10df05fb…`, décision `d6e969ea…`) et de R
+    (`70794a42…`, décision `f2926083…`) sont consignées à part, sous pi 0.86.0, Node 26.14.0 et Git 2.56.1, chacune
+    dans son périmètre.
+13. Portage documentaire : base publiée désormais `0c725d46…` (R) ; sa recette conserverait six consommations
+    historiques, dont celles de C et de R. Quand le soumettre ?
+
+*Les décisions du § 5 gouvernent l'exploitation. Les questions 2 à 6 attendent les plans concernés. Ce § 10 est un
+portage de propositions et d'arbitrages : il ne change aucune configuration, n'active aucun modèle et n'ouvre aucune
+phase.*
