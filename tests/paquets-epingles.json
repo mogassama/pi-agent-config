@@ -1,0 +1,56 @@
+{
+  "description": "R4 (Q-A5, plan R adjugé le 1er décembre 2026) : paquets externes de settings.json, épinglés à une version npm exacte. La garde de dépôt tests/l0-paquets-epingles.test.ts exige que settings.json.packages soit exactement cet ensemble ; bin/verifier-paquets vérifie une installation contre cette déclaration. Aucune garde d'exécution (Q-R3, hors R4).",
+  "paquets": [
+    {
+      "entree": {
+        "source": "npm:@tmustier/pi-raw-paste@0.1.3",
+        "extensions": [
+          "+index.ts"
+        ]
+      },
+      "type": "npm",
+      "nom": "@tmustier/pi-raw-paste",
+      "version": "0.1.3",
+      "integrite": "sha512-HIvXl9s4Mnqxok3M4tqfeItzVlBggrull2fP+zihKMuWiMYW59Lc4ouz0m/bHOKMvWzkLU2CeG31SAmutnKTvw==",
+      "archive_sha256": "1ea744db2ddfa68049bf1cd3f094ea997d652214dc5343e1db28a8550b073eab",
+      "fichiers": {
+        "CHANGELOG.md": "fd83c405c88a040881c778cb509502c7297d66e1f3796a23b208ab5c907bf3c0",
+        "LICENSE": "800f3f4c8e12f9c451e7d5aa4c3375f6f3ca10f25ec9280a49b59f35cbe7393a",
+        "README.md": "b8c617a849ba1c5997970558d1d162903b062b3f7c972725cf731f8e4c55928c",
+        "index.ts": "60b76e61d00134e65beb6f663e8f0875d817c66aecadfe25582cfe4056a1d603",
+        "package.json": "17203cda87bee89536a0076c8c99923934c7a6d9e81ebe1d9a2c8712ad8d3363"
+      }
+    },
+    {
+      "entree": "npm:pi-deepseek-provider@3.0.4",
+      "type": "npm",
+      "nom": "pi-deepseek-provider",
+      "version": "3.0.4",
+      "integrite": "sha512-AwILkgr2p0q+LfK1OJyFiu0clSMsl/6eDkl2/xe8ewsaVFmHMHEepITyYwT50psBRfvYda8LThMxhsWDxfvKyw==",
+      "archive_sha256": "16e7c49a0e114b956aa22dbec26822aba277c2593e34a11e5934d820744cde8b",
+      "fichiers": {
+        ".github/FUNDING.yml": "f8fbcd3d4c0effb8b5b5e55b7be75e6152601c92031443e47cddf1f9b817c63f",
+        "AGENTS.md": "6c87d4fd39f3a1b79395c99dcfc2370db3e4328c5fd34d2cb856ef88c44adfd6",
+        "LICENSE": "1126322e2cc8d165adc4c792eeb195717de2bcc7b39be1ce77959d78e87ef685",
+        "README.md": "e4ef218cb4d1c09363c703ad066b453803228a5e9b79a64c3c232cc51636f2b2",
+        "custom-models.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "deprecated-models.json": "ac57f4abfa9e67a4c6e5a42f1e47c809241f6ab719ff0acc105f8bb9610f5027",
+        "index.ts": "9df1e9d52f32cf4cba7a2bea45e9034aee0d2fae853eaed52b1b600cdc24842e",
+        "models.json": "be985ebabb2f0c6929db547f4297abb5ff8a1e6f6aacc39d2426268a14fda00d",
+        "package.json": "1133507f61be6e94d38a55e493da7ee52b2af07080438a1b58c31dcbdccddbe2",
+        "patch.json": "3ef5df6da555d66bb693f1cc08545643fa9da4446924941054d7cc4e410274e2",
+        "scripts/update-models.js": "0bf7691a2902f61c981fa796f91a2cfb4944d3093762f334f007a083d60444e8"
+      },
+      "provenance": {
+        "nature": "dépôt git du fournisseur, source git de settings.json à la base b248766 ; référence de provenance seulement, jamais installée (Q-R1 b, Q-R2)",
+        "commit": "97f4d77a1adf1f7a1078da6691336b3f2e428592",
+        "arbre": "6fa33fdbeab19cfb4db83a66c341bbb3fd30f431",
+        "etiquette": "v3.0.4",
+        "fichiers_hors_archive": {
+          ".gitignore": "f97f317264ac3e2d40c48493784937b73e942f771cd4308d8ce13564231901dc",
+          "bun.lock": "541ca0afcf95a0749d1f074fe345aa68b2d38a962832ee8bae468d1fab8650a1"
+        }
+      }
+    }
+  ]
+}

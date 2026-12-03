@@ -1,0 +1,135 @@
+{
+ "provenance": {
+  "campagne": "D1 (diagnostic du lot de solidification, pi 1.7.0, Node 22.22.0, 2026-11-30)",
+  "dossier": "livraison D, MANIFESTE.sha256 e38d25d42af9f588169037c52eb4fbaafe6124ba8d89caf351790535dec9b1a2",
+  "extraction": "premier événement session_start de chaque sonde.jsonl ; champs nom, source, chemin renommés name, sourceInfo.source, sourceInfo.path",
+  "normalisation": "le chemin absolu des extensions d'épreuve (source cli) est remplacé par <EXTENSION-EPREUVE>",
+  "pieces": {
+   "socle": {
+    "fichier": "campagnes/D1/conserve/socle/pieces/obs/sonde.jsonl",
+    "sha256": "828f1a35b51a343a13283413424bc38873ed4935434952f7b35f8ea5dedf2a35"
+   },
+   "C4.1": {
+    "fichier": "campagnes/D1/conserve/C4.1/pieces/obs/sonde.jsonl",
+    "sha256": "9f97a6b43ea7a96f463bfe6c1835d251b837de5362eb7f7dd9fa6d5e0622148a"
+   },
+   "C3.2": {
+    "fichier": "campagnes/D1/conserve/C3.2/pieces/obs/sonde.jsonl",
+    "sha256": "beb27a394a21a6e484195126ed799e5007a6613a48c62159738a8317facdcf79"
+   }
+  }
+ },
+ "releves": {
+  "socle": [
+   {
+    "name": "read",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:read"
+    }
+   },
+   {
+    "name": "bash",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:bash"
+    }
+   },
+   {
+    "name": "grep",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:grep"
+    }
+   },
+   {
+    "name": "find",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:find"
+    }
+   },
+   {
+    "name": "ls",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:ls"
+    }
+   },
+   {
+    "name": "sondeargs",
+    "sourceInfo": {
+     "source": "cli",
+     "path": "<EXTENSION-EPREUVE>"
+    }
+   }
+  ],
+  "C4.1": [
+   {
+    "name": "read",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:read"
+    }
+   },
+   {
+    "name": "write",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:write"
+    }
+   },
+   {
+    "name": "grep",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:grep"
+    }
+   },
+   {
+    "name": "find",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:find"
+    }
+   },
+   {
+    "name": "ls",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:ls"
+    }
+   }
+  ],
+  "C3.2": [
+   {
+    "name": "read",
+    "sourceInfo": {
+     "source": "cli",
+     "path": "<EXTENSION-EPREUVE>"
+    }
+   },
+   {
+    "name": "grep",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:grep"
+    }
+   },
+   {
+    "name": "find",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:find"
+    }
+   },
+   {
+    "name": "ls",
+    "sourceInfo": {
+     "source": "builtin",
+     "path": "builtin:ls"
+    }
+   }
+  ]
+ }
+}

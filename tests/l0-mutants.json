@@ -980,7 +980,7 @@
   {
     "test": "L0 REG ITE-C-outils — un plan terminal réduit l'orchestrateur à la lecture native vérifiée, et tool_call fait autorité",
     "file": "subagent-only/pi-adapt.ts",
-    "find": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && outil.sourceInfo.path === cheminNatif(nom);",
+    "find": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && cheminsNatifs(nom).some((c) => outil.sourceInfo?.path === c);",
     "replace": "  return outil !== undefined; // mutant ITE-C-outils (c) : le nom seul vaut provenance"
   },
   {
@@ -1106,7 +1106,7 @@
   {
     "test": "L0 REG ITE-B-provenance — un outil de lecture redéfini par une extension est observé comme les autres",
     "file": "subagent-only/pi-adapt.ts",
-    "find": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && outil.sourceInfo.path === cheminNatif(nom);",
+    "find": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && cheminsNatifs(nom).some((c) => outil.sourceInfo?.path === c);",
     "replace": "  return outil !== undefined; // mutant ITE-B-provenance : le nom seul vaut provenance"
   },
   {
@@ -1823,9 +1823,9 @@
     "replace": "  const etablie = commandeDuRun(RUN_ID) ?? (PLAN?.testDeclare?.etat === \"transmis\" ? PLAN.testDeclare.commande : null); // mutant E3 (f) : déclarée promue en établie sans exécution"
   },
   {
-    "test": "L0 PRES PI-ADAPT-N3 — le prédicat de provenance du candidat rend la table de vérité de la base, getAllTools absent et levant compris",
+    "test": "L0 PRES PI-ADAPT-N3 — Le candidat respecte la table N3 avec la seule exception R2 pour le cas 2.",
     "file": "subagent-only/pi-adapt.ts",
-    "find": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && outil.sourceInfo.path === cheminNatif(nom);",
+    "find": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && cheminsNatifs(nom).some((c) => outil.sourceInfo?.path === c);",
     "replace": "  return outil?.sourceInfo?.source === SOURCE_NATIVE; // mutant M1 : le prédicat accepte tout chemin si source = builtin"
   },
   {
@@ -3577,5 +3577,68 @@
     "file": "extensions/pi-check-config/index.ts",
     "find": "      if (delegation) blocking.push(delegation);",
     "replace": "      if (false) blocking.push(delegation); // mutant M-G04 : le contrôle de DELEGATION.md est retiré"
+  },
+  {
+    "test": "L0 COUV PI-ADAPT-R2-formes — provenanceNativeLecture admet exactement les deux formes natives pour read, grep, find et ls, et refuse toute autre forme",
+    "file": "subagent-only/pi-adapt.ts",
+    "find": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && cheminsNatifs(nom).some((c) => outil.sourceInfo?.path === c);",
+    "replace": "  return outil?.sourceInfo?.source === SOURCE_NATIVE && (String(outil.sourceInfo?.path ?? \"\").startsWith(\"builtin:\") || outil.sourceInfo?.path === cheminNatif(nom)); // mutant M-R2a : préfixe au lieu de l'égalité"
+  },
+  {
+    "test": "L0 COUV PI-ADAPT-R2-observations — les outils de lecture relevés sous pi 1.7.0 dans D1 sont natifs, un read redéfini par une extension reste refusé",
+    "file": "subagent-only/pi-adapt.ts",
+    "find": "export const cheminsNatifs = (nom: string): readonly [string, string] => [cheminNatif(nom), `builtin:${nom}`];",
+    "replace": "export const cheminsNatifs = (nom: string): readonly [string, string] => [cheminNatif(nom), cheminNatif(nom)]; // mutant M-R2d : forme nouvelle retirée"
+  },
+  {
+    "test": "L0 COUV PAQUETS-DECLARATION — la déclaration des paquets épinglés est bien formée et chaque déclaration mal formée est refusée",
+    "file": "tests/paquets-epingles.ts",
+    "find": "    if (typeof p.version !== \"string\" || !RE_VERSION_EXACTE.test(p.version)) m.push(`DECLARATION : ${ici} version non exacte ${JSON.stringify(p.version)}`);",
+    "replace": "    // mutant M-R4f : la déclaration admet une version non exacte"
+  },
+  {
+    "test": "L0 COUV PAQUETS-SPECIFICATION — une entrée de settings.json n'est admise qu'en source npm à version exacte",
+    "file": "tests/paquets-epingles.ts",
+    "find": "  if (!RE_VERSION_EXACTE.test(version)) return `SPECIFICATION : version non exacte ${JSON.stringify(s)} (plage, étiquette ou préversion)`;",
+    "replace": "  // mutant M-R4a : la garde accepte une plage, une étiquette ou une préversion"
+  },
+  {
+    "test": "L0 COUV PAQUETS-ENSEMBLE — settings.json.packages est exactement l'ensemble déclaré, chaque entrée à sa spécification exacte",
+    "file": "tests/paquets-epingles.ts",
+    "find": "  for (const p of presents) if (!attendus.includes(p)) m.push(`ENSEMBLE : entrée non déclarée ${p}`);",
+    "replace": "  // mutant M-R4e : la garde tolère un paquet en plus"
+  },
+  {
+    "test": "L0 COUV PAQUETS-OUTIL-RACINE — l'outil exige des racines npm réelles et refuse une racine liée ou absente",
+    "edits": [
+      {
+        "file": "tests/paquets-epingles.ts",
+        "find": "      s = lstatSync(d);",
+        "replace": "      s = lstatSync(realpathSync(d)); // mutant M-R4g (1/2) : une racine liée est suivie"
+      },
+      {
+        "file": "tests/paquets-epingles.ts",
+        "find": "  if (realpathSync(r) !== join(realpathSync(agentDir), \"npm\", \"node_modules\", ...p.nom.split(\"/\"))) return [`RACINE : ${p.nom} : racine résolue hors de ${join(\"npm\", \"node_modules\")}`];",
+        "replace": "  // mutant M-R4g (2/2) : la racine résolue n'est plus comparée"
+      }
+    ]
+  },
+  {
+    "test": "L0 COUV PAQUETS-OUTIL-VERSION — l'outil refuse une version installée différente, par le seul contrôle de version",
+    "file": "tests/paquets-epingles.ts",
+    "find": "    return pj.version === p.version ? [] : [`VERSION : ${p.nom} : version installée ${JSON.stringify(pj.version)} ≠ ${p.version}`];",
+    "replace": "    return []; // mutant M-R4b : l'outil ignore la version installée"
+  },
+  {
+    "test": "L0 COUV PAQUETS-OUTIL-EMPREINTES — l'outil refuse un fichier déclaré dont les octets diffèrent de son empreinte",
+    "file": "tests/paquets-epingles.ts",
+    "find": "    if (sha256(readFileSync(join(racine, f))) !== attendu) m.push(`EMPREINTE : ${p.nom} : ${f} différent de son empreinte déclarée`);",
+    "replace": "    // mutant M-R4c : l'outil ignore les empreintes de fichiers"
+  },
+  {
+    "test": "L0 COUV PAQUETS-OUTIL-INVENTAIRE — l'outil refuse tout fichier, sous-arbre ou lien non déclaré, node_modules compris, et tout fichier déclaré absent",
+    "file": "tests/paquets-epingles.ts",
+    "find": "      else if (!declares.has(r)) m.push(`NON-DECLARE : ${p.nom} : fichier ${r} non déclaré`);",
+    "replace": "      else if (false) m.push(\"\"); // mutant M-R4d : l'outil tolère un fichier ajouté"
   }
 ]

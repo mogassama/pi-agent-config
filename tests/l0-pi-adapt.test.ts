@@ -4,7 +4,8 @@
  *
  *   N1   les vingt SpawnPlan complets et describePlan — PI-ADAPT-N1
  *   N2   dispatch() rejoué par fake-pi.mjs sur les quatre transcriptions synthétiques — PI-ADAPT-N2
- *   N3   la table de vérité du prédicat de provenance, huit formes des sept cas — PI-ADAPT-N3
+ *   N3   la table de vérité du prédicat de provenance, huit formes des sept cas, avec la seule
+ *        exception R2 (Q-R5) au cas 2 — PI-ADAPT-N3
  *
  * Les références sont celles de la base b5453204 / afaf99af, constituées avant toute modification de
  * production par tests/fixtures/pi-adapt/generer-references.ts (a9cea47f). Leur empreinte et leurs
@@ -317,16 +318,31 @@ preservation("PI-ADAPT-N2", "dispatch rejoue les quatre transcriptions synthéti
   propriete(ecarts.length === 0, `N2 : ${ecarts.length} écart(s) sur 4 scénarios × ${champs.length} champs\n${ecarts.join("\n")}`);
 });
 
-preservation("PI-ADAPT-N3", "le prédicat de provenance du candidat rend la table de vérité de la base, getAllTools absent et levant compris", () => {
+/**
+ * Q-R5 (adjudication du plan R, 1er décembre 2026) : la seule dérogation à la référence historique N3.
+ * R2 (Q-A3) admet la forme `builtin:NOM` ; le cas 2 de la référence, historiquement faux, devient vrai.
+ * La référence reste identique à l'octet ; la dérogation est reconnue par son identifiant ET par tout son
+ * contenu, et ne doit couvrir qu'un seul cas. Tous les autres gardent leur attendu de référence.
+ */
+type CasN3 = { id: string; description: string; nom: string; api: string; outils: Array<{ name: string; sourceInfo?: { source?: string; path?: string } }> | null; attendu: boolean };
+function derogationR2(c: CasN3): boolean {
+  return c.id === "2" && c.nom === "read" && c.api === "liste" && c.attendu === false
+    && Array.isArray(c.outils) && c.outils.length === 1 && c.outils[0].name === "read"
+    && c.outils[0].sourceInfo?.source === "builtin" && c.outils[0].sourceInfo?.path === "builtin:read";
+}
+
+preservation("PI-ADAPT-N3", "Le candidat respecte la table N3 avec la seule exception R2 pour le cas 2.", () => {
   const ref = references();
-  const ids = ref.n3.cas.map((c: { id: string }) => c.id);
+  const ids = ref.n3.cas.map((c: CasN3) => c.id);
   precondition(canonique(ids) === canonique(["1", "2", "3", "4", "5", "6a", "6b", "7"]), `huit formes de cas attendues, ${ids.join(" ")}`);
-  precondition(ref.n3.cas.filter((c: { attendu: boolean }) => c.attendu).map((c: { id: string }) => c.id).join() === "1", "références N3 : vrai au seul cas 1");
+  precondition(ref.n3.cas.filter((c: CasN3) => c.attendu).map((c: CasN3) => c.id).join() === "1", "références N3 : vrai au seul cas 1");
+  const deroges = ref.n3.cas.filter(derogationR2).map((c: CasN3) => c.id);
+  propriete(deroges.join() === "2", `exception R2 : un seul cas couvert, l'identifiant 2, et non ${deroges.join(" ") || "aucun"}`);
   const { cas } = calculer("n3");
   precondition(Array.isArray(cas) && cas.length === 8, "huit résultats calculés attendus");
   const ecarts = ref.n3.cas
-    .map((c: { id: string; description: string; attendu: boolean }, i: number) => ({ c, obtenu: cas[i].obtenu, id: cas[i].id }))
-    .filter((x: { c: { id: string; attendu: boolean }; obtenu: unknown; id: string }) => x.id !== x.c.id || x.obtenu !== x.c.attendu)
-    .map((x: { c: { id: string; description: string; attendu: boolean }; obtenu: unknown }) => `cas ${x.c.id} (${x.c.description}) : attendu ${x.c.attendu}, obtenu ${x.obtenu}`);
+    .map((c: CasN3, i: number) => ({ c, attendu: derogationR2(c) ? true : c.attendu, obtenu: cas[i].obtenu, id: cas[i].id }))
+    .filter((x: { c: CasN3; attendu: boolean; obtenu: unknown; id: string }) => x.id !== x.c.id || x.obtenu !== x.attendu)
+    .map((x: { c: CasN3; attendu: boolean; obtenu: unknown; id: string }) => `cas ${x.c.id} (${x.c.description}) : attendu ${x.attendu}${derogationR2(x.c) ? " (exception R2)" : ""}, obtenu ${x.obtenu} (identifiant calculé ${x.id})`);
   propriete(ecarts.length === 0, `N3 : ${ecarts.length} écart(s) sur 8\n${ecarts.join("\n")}`);
 });

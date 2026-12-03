@@ -1,0 +1,60 @@
+#!/usr/bin/env -S node --experimental-strip-types --no-warnings
+/**
+ * verifier-paquets — R4 (Q-A5) : une installation des paquets externes est-elle celle déclarée ?
+ *
+ *   bin/verifier-paquets <agentDir> [--declaration <fichier>]
+ *
+ * Lit tests/paquets-epingles.json (ou la déclaration donnée), puis, pour chaque paquet npm déclaré,
+ * sa racine réelle <agentDir>/npm/node_modules/<nom> : répertoires réels sans lien, nom et version
+ * de package.json, inventaire complet (tout lien, tout type autre que fichier ou répertoire, tout
+ * fichier ou sous-arbre non déclaré, node_modules compris, est refusé ; tout fichier déclaré absent
+ * aussi), empreinte de chaque fichier. Ne lit que le répertoire donné ; n'écrit rien.
+ *
+ * Codes : 0 conforme ; 1 identité différente, chaque motif imprimé ; 2 usage ou déclaration invalide.
+ *
+ * JavaScript sans annotation, comme tests/tools/l0-check : le module de vérification est importé
+ * depuis tests/paquets-epingles.ts.
+ */
+import { existsSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { lireDeclaration, motifsDeclaration, motifsPaquet } from "../tests/paquets-epingles.ts";
+
+const args = process.argv.slice(2);
+let declaration = join(import.meta.dirname, "..", "tests", "paquets-epingles.json");
+const i = args.indexOf("--declaration");
+if (i >= 0) {
+  declaration = args[i + 1];
+  args.splice(i, 2);
+}
+if (args.length !== 1 || !declaration) {
+  console.error("usage : bin/verifier-paquets <agentDir> [--declaration <fichier>]");
+  process.exit(2);
+}
+const agentDir = resolve(args[0]);
+if (!existsSync(agentDir) || !statSync(agentDir).isDirectory()) {
+  console.error(`verifier-paquets : ${agentDir} n'est pas un répertoire`);
+  process.exit(2);
+}
+let decl;
+try {
+  decl = lireDeclaration(declaration);
+} catch (e) {
+  console.error(`verifier-paquets : déclaration illisible : ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(2);
+}
+const md = motifsDeclaration(decl);
+if (md.length) {
+  for (const m of md) console.error(m);
+  process.exit(2);
+}
+let refus = 0;
+for (const p of decl.paquets) {
+  const m = motifsPaquet(agentDir, p);
+  if (m.length === 0) console.log(`CONFORME ${p.nom}@${p.version} : ${Object.keys(p.fichiers).length} fichier(s), inventaire complet`);
+  else {
+    refus++;
+    for (const x of m) console.log(`REFUS ${x}`);
+  }
+}
+console.log(refus === 0 ? `VERIFICATION CONFORME : ${decl.paquets.length} paquet(s)` : `VERIFICATION NON CONFORME : ${refus} paquet(s) sur ${decl.paquets.length}`);
+process.exit(refus === 0 ? 0 : 1);

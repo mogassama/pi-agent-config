@@ -41,6 +41,13 @@ export const SOURCE_NATIVE = "builtin";
 /** `sourceInfo.path` of a native tool on 0.86.0: `<builtin:NAME>` (C3). 0.99.0 drops the brackets. */
 export const cheminNatif = (nom: string): string => `<builtin:${nom}>`;
 
+/**
+ * The two observed `sourceInfo.path` forms of a native tool, in this order (R2, Q-A3): `<builtin:NAME>`
+ * (0.86.0, the reference) and `builtin:NAME` (0.99.0 and later, observed under 1.7.0). Compared exactly:
+ * no prefix, no case folding, no trimming, no normalisation. Any other form is not native.
+ */
+export const cheminsNatifs = (nom: string): readonly [string, string] => [cheminNatif(nom), `builtin:${nom}`];
+
 /** A tool as `getAllTools()` describes it, for what the predicate reads. */
 export interface OutilConnu { name: string; sourceInfo?: { source?: string; path?: string } }
 
@@ -48,15 +55,16 @@ export interface OutilConnu { name: string; sourceInfo?: { source?: string; path
  * Is `nom` a read tool whose loaded implementation is pi's native one? (C3, N3)
  *
  * The name alone proves nothing: an extension can register a `read` that writes. pi 0.86 gives
- * each native tool the synthetic provenance `<builtin:NAME>` with source `builtin`, and an
- * extension that redefines a name replaces that provenance with its own. No list, nothing
+ * each native tool the synthetic provenance `<builtin:NAME>` with source `builtin` (later versions
+ * write `builtin:NAME`; both are accepted, exactly — R2), and an extension that redefines a name
+ * replaces that provenance with its own. No list, nothing
  * verifiable: no tool is exempted. Fetching the list — and refusing when that fails — is the
  * caller's business.
  */
 export function provenanceNativeLecture(nom: string, tous: readonly OutilConnu[] | undefined): boolean {
   if (!OUTILS_LECTURE_NATIFS.includes(nom)) return false;
   const outil = tous?.find((o) => o.name === nom);
-  return outil?.sourceInfo?.source === SOURCE_NATIVE && outil.sourceInfo.path === cheminNatif(nom);
+  return outil?.sourceInfo?.source === SOURCE_NATIVE && cheminsNatifs(nom).some((c) => outil.sourceInfo?.path === c);
 }
 
 // ── C7 — the `--mode json` stream ────────────────────────────────────────────────
@@ -182,8 +190,8 @@ export const BUILTIN_PROVIDERS = new Set([
  * before a single delegation was spawned.
  */
 export const PROVIDER_PACKAGE: Record<string, string> = {
-  // Declared in settings.json as a git source; pi installs it under
-  // <agentDir>/npm/node_modules/ like any other package, so resolveExtension
+  // Declared in settings.json as an npm source pinned to an exact version (R4);
+  // pi installs it under <agentDir>/npm/node_modules/, so resolveExtension
   // finds it by its package.json name.
   deepseek: "pi-deepseek-provider",
 };
