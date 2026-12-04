@@ -11,6 +11,9 @@
     },
     "npm:pi-deepseek-provider@3.0.4"
   ],
+  "skills": [
+    ".agents/skills"
+  ],
   "defaultThinkingLevel": "high",
   "theme": "tokyonight"
 }

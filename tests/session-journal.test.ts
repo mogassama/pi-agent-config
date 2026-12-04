@@ -75,13 +75,15 @@ const messageAssistant = (blocs: unknown[]) => ({
 
 // ------------------------------------------------------------- le chargement
 
-test("l'extension se charge et enregistre ses trois événements", async () => {
+test("l'extension se charge et enregistre ses cinq événements", async () => {
   const module = await import(MODULE);
   const h = monter();
   module.default(h.pi);
+  // Phase 4 : `session_before_compact` et `turn_end` préparent le brouillon de mémoire portable,
+  // désactivé par défaut. Les trois événements du journal sont inchangés.
   assert.deepEqual(
     [...h.evenements.keys()].sort(),
-    ["before_agent_start", "session_shutdown", "session_start"],
+    ["before_agent_start", "session_before_compact", "session_shutdown", "session_start", "turn_end"],
   );
 });
 

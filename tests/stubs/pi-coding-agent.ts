@@ -52,3 +52,19 @@ export function isToolCallEventType(kind: string, event: unknown): boolean {
     (event as { toolName?: unknown }).toolName === kind
   );
 }
+
+/**
+ * Phase 4 : `pi-project-brief` passe sous le chargeur de substitution pour ses épreuves. Les deux
+ * exports qu'il importe, dans la forme du paquet publié de pi 0.86.0 lu en bac :
+ * `isWriteToolResult(e)` vaut `e.toolName === "write"` ; `getAgentDir()` lit
+ * `PI_CODING_AGENT_DIR`, sinon `~/.pi/agent`.
+ */
+export function isWriteToolResult(event: unknown): boolean {
+  return typeof event === "object" && event !== null && (event as { toolName?: unknown }).toolName === "write";
+}
+
+export function getAgentDir(): string {
+  const env = process.env["PI_CODING_AGENT_DIR"];
+  if (env) return env;
+  return `${process.env["HOME"] ?? ""}/.pi/agent`;
+}

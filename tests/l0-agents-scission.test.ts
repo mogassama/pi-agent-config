@@ -180,7 +180,7 @@ function skillsDeclares(texte: string): string[] {
 preservation("P2-S04", "la liste des skills reste au socle, entière, là où /check-config la lit", () => {
   const base = skillsDeclares(SOURCES["AGENTS.md"].toString("utf-8"));
   const socle = skillsDeclares(SOCLE);
-  const absentes = socle.filter((n) => !existsSync(join(REPO, "skills", n, "SKILL.md")));
+  const absentes = socle.filter((n) => !existsSync(join(REPO, ".agents", "skills", n, "SKILL.md")));
   propriete(
     base.length > 0 && JSON.stringify(socle) === JSON.stringify(base) && absentes.length === 0 && skillsDeclares(DELEGATION).length === 0,
     `base ${JSON.stringify(base)}, socle ${JSON.stringify(socle)}, sans SKILL.md ${JSON.stringify(absentes)}`,
@@ -220,7 +220,7 @@ preservation("P2-S05", "le texte composé porte les cinq exigences design_update
  * `DELEGATION.md`). `sens` : `above` exige la cible avant le renvoi, `below` après, `aucun`
  * n'importe où. Une cible `titre` est un titre Markdown qui commence par ce texte ; `passage`, un
  * texte littéral ; `externe`, une section `## Review delta` d'un skill ; `skill`, le fichier
- * `skills/<nom>/SKILL.md`, qui doit exister.
+ * `skills/<nom>/SKILL.md` de la table, lu sous `.agents/skills/` depuis la phase 4, qui doit exister.
  */
 const RENVOIS = JSON.parse(lire(join(FIX, "RENVOIS.json"))) as Array<{
   texte: "socle" | "simple" | "compose"; ancre: string; cible: string; nature: "titre" | "passage" | "externe" | "skill"; sens: "above" | "below" | "aucun";
@@ -234,12 +234,15 @@ preservation("P2-S06", "chaque renvoi nommé désigne un titre ou un passage pr�
     const p = t.indexOf(r.ancre);
     if (p < 0 || t.indexOf(r.ancre, p + 1) >= 0) { ecarts.push(`ancre absente ou répétée : ${JSON.stringify(r.ancre)}`); continue; }
     if (r.nature === "skill") {
-      if (!existsSync(join(REPO, r.cible))) ecarts.push(`skill introuvable : ${r.cible}`);
+      // Phase 4 : la table gelée nomme `skills/<nom>/SKILL.md` ; la source canonique vit désormais sous
+      // `.agents/skills/` (git mv). Le renvoi désigne le même skill, lu à son emplacement actuel.
+      const actuel = r.cible.replace(/^skills\//, ".agents/skills/");
+      if (!existsSync(join(REPO, actuel))) ecarts.push(`skill introuvable : ${actuel}`);
       continue;
     }
     if (r.nature === "externe") {
       const porteurs = ["code-review", "python-engineering", "sql-engineering"].filter((n) =>
-        existsSync(join(REPO, "skills", n, "SKILL.md")) && lire(join(REPO, "skills", n, "SKILL.md")).split("\n").includes(r.cible));
+        existsSync(join(REPO, ".agents", "skills", n, "SKILL.md")) && lire(join(REPO, ".agents", "skills", n, "SKILL.md")).split("\n").includes(r.cible));
       if (porteurs.length === 0) ecarts.push(`cible externe introuvable : ${r.cible}`);
       continue;
     }

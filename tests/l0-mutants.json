@@ -3640,5 +3640,415 @@
     "file": "tests/paquets-epingles.ts",
     "find": "      else if (!declares.has(r)) m.push(`NON-DECLARE : ${p.nom} : fichier ${r} non déclaré`);",
     "replace": "      else if (false) m.push(\"\"); // mutant M-R4d : l'outil tolère un fichier ajouté"
+  },
+  {
+    "test": "L0 COUV P4-F1 — tout champ publiable suspect est refusé, une commande slash ne l'est pas",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "  if (/\\b[a-z][a-z0-9+.-]*:\\/\\/\\S/i.test(champ)) return \"adresse web\";",
+    "replace": "  void 0; // mutant : les adresses web passent"
+  },
+  {
+    "test": "L0 COUV P4-B1 — HANDOFF et une entrée de DECISIONS restent dans leurs bornes, sans couper un caractère",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "  if (octets(texte) > HANDOFF_OCTETS_MAX) {",
+    "replace": "  if (false) {"
+  },
+  {
+    "test": "L0 COUV P4-C1 — le contexte est propre au worktree et à la branche, HEAD détaché refuse",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "  return sha256(`${gitDir}\\0${branche}`).slice(0, 16);",
+    "replace": "  return sha256(gitDir).slice(0, 16);"
+  },
+  {
+    "test": "L0 COUV P4-A1 — l'écrivain est désactivé par défaut",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "    return pm?.[\"enabled\"] === true;",
+    "replace": "    return pm?.[\"enabled\"] !== undefined;"
+  },
+  {
+    "test": "L0 COUV P4-P1 — la préparation n'écrit rien dans l'arbre et propose les trois fichiers",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "      writeFileSync(join(dir, nom), contenu, \"utf-8\");",
+    "replace": "      writeFileSync(join(dir, nom), contenu, \"utf-8\"); mkdirSync(join(cx.racine, DOSSIER_MEMOIRE), { recursive: true }); writeFileSync(join(cx.racine, DOSSIER_MEMOIRE, nom), contenu);"
+  },
+  {
+    "test": "L0 COUV P4-P2 — seule une commande de test réussie et de portée complète est retenue",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "      if (!a || a.portee !== \"complete\") continue;",
+    "replace": "      if (!a) continue;"
+  },
+  {
+    "test": "L0 COUV P4-P3 — un verrou tenu reporte la préparation sans rien écrire ni forcer",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "    mkdirSync(v);",
+    "replace": "    mkdirSync(v, { recursive: true });"
+  },
+  {
+    "test": "L0 COUV P4-P4 — deux préparations concurrentes : une seule prépare, l'autre reporte",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "    mkdirSync(v);",
+    "replace": "    mkdirSync(v, { recursive: true });"
+  },
+  {
+    "test": "L0 COUV P4-P5 — le démarrage signale un brouillon à jour, puis périmé ; l'examen refuse le périmé",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "etat: d.meta.base === cx.head ? \"à jour\" : \"périmé\", publie };",
+    "replace": "etat: \"à jour\", publie };"
+  },
+  {
+    "test": "L0 COUV P4-D1 — DECISIONS : Mo émet ou confirme, le modèle seul propose et n'est pas publié",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "            if (d) propositionsModele.push({ texte: d[1], raison: d[2] ?? \"\" });",
+    "replace": "            if (d) decisionsMo.push({ texte: d[1], raison: d[2] ?? \"\" });"
+  },
+  {
+    "test": "L0 COUV P4-D2 — une interruption suivie d'une reprise ne duplique aucune entrée",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "      if (connus.has(e.id)) return;",
+    "replace": "      void 0;"
+  },
+  {
+    "test": "L0 COUV P4-D3 — seule une intégration dont le commit est dans l'histoire est attestée",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "        if (anc.code === 0) attestees.push({ unite, commit: c, run });",
+    "replace": "        void anc; attestees.push({ unite, commit: c, run });"
+  },
+  {
+    "test": "L0 COUV P4-X2 — racine sale : publication refusée, rien appliqué, preuves conservées",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    if (s0.hors.length > 0) return arreter(\"avant-application\", \"racine sale : publication refusée, rien n'a été appliqué\", { \"status-avant.txt\": s0.tout });",
+    "replace": "    void s0;"
+  },
+  {
+    "test": "L0 COUV P4-X3 — l'empreinte lie le contenu : une autre empreinte ou un contenu changé est refusé",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "  if (!/^[0-9a-f]{64}$/.test(empreinte) || ex.empreinte !== empreinte) {",
+    "replace": "  if (!/^[0-9a-f]{64}$/.test(empreinte)) {"
+  },
+  {
+    "test": "L0 COUV P4-X5 — contenu changé sur le même chemin entre application et commit : arrêt avant commit",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "      if (sha256(readFileSync(join(cx.racine, c.chemin))) !== c.sha256) return arreter(\"avant-commit\", `contenu changé sur le chemin ${c.chemin}`);",
+    "replace": "      void c;"
+  },
+  {
+    "test": "L0 COUV P4-X6 — entrée hors périmètre introduite en cours d'opération : arrêt avant commit",
+    "edits": [
+      {
+        "file": "extensions/pi-session-journal/publication.ts",
+        "find": "    if (!s1.lisible || s1.hors.length > 0) return arreter(\"avant-commit\", \"entrée hors périmètre apparue avant l'indexation\", { \"status.txt\": s1.tout });",
+        "replace": "    void s1;"
+      },
+      {
+        "file": "extensions/pi-session-journal/publication.ts",
+        "find": "    if (indexHorsPerimetre(cx, attendus, git) !== idx0) return arreter(\"avant-commit\", \"index hors périmètre modifié\");",
+        "replace": "    void idx0;"
+      },
+      {
+        "file": "extensions/pi-session-journal/publication.ts",
+        "find": "    if (cached.code !== 0 || JSON.stringify(indexes) !== JSON.stringify(attendusTries)) {",
+        "replace": "    if (false) {"
+      },
+      {
+        "file": "extensions/pi-session-journal/publication.ts",
+        "find": "    if (indexHorsPerimetre(cx, attendus, git) !== idx0) return arreter(\"apres-indexation\", \"index hors périmètre modifié\");",
+        "replace": "    void 0;"
+      },
+      {
+        "file": "extensions/pi-session-journal/publication.ts",
+        "find": "    if (!s2.lisible || s2.hors.length > 0) return arreter(\"apres-indexation\", \"entrée hors périmètre apparue\", { \"status.txt\": s2.tout });",
+        "replace": "    void s2;"
+      }
+    ]
+  },
+  {
+    "test": "L0 COUV P4-X10 — un run ouvert avant le commit arrête la publication ; la porte refuse pendant ce temps",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    if (r3.length) return arreter(\"avant-commit\", `run ouvert avant le commit : ${r3.join(\" ; \")}`);",
+    "replace": "    void r3;"
+  },
+  {
+    "test": "L0 COUV P4-X11 — un run ouvert, un contexte d'intégration ou une lane refusent la publication",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "      if (n.endsWith(\".lease\") && lstatSync(join(runs, n)).isDirectory()) motifs.push(`bail de run présent (${n})`);",
+    "replace": "      void n;"
+  },
+  {
+    "test": "L0 COUV P4-X12 — verrou tenu : la publication est refusée",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "  const verrou = prendreVerrou(cx.dossier, \"publication\");",
+    "replace": "  const verrou = prendreVerrou(join(cx.dossier, \"autre\"), \"publication\");"
+  },
+  {
+    "test": "L0 COUV P4-X13 — seconde publication : chemins déduits du diff effectif, préexistants distingués",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "preexistant: base !== null,",
+    "replace": "preexistant: false,"
+  },
+  {
+    "test": "L0 COUV P4-X14 — enchaînement : intégration, préparation, publication autorisée, racine propre",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "      ajouter({ id: idEntree(\"intégration attestée\", a.commit, decision), date, decision, raison, commit: a.commit, source: \"intégration attestée\" });",
+    "replace": "      void a;"
+  },
+  {
+    "test": "L0 COUV P4-J1 — câblage : écrivain désactivé par défaut, la fermeture ne prépare rien",
+    "file": "extensions/pi-session-journal/index.ts",
+    "find": "    if (!cwd || !ecrivainActif(agentDir())) return;\n    const rc = releverContexte(cwd);\n    if (!rc.ok) {",
+    "replace": "    if (!cwd) return;\n    const rc = releverContexte(cwd);\n    if (!rc.ok) {"
+  },
+  {
+    "test": "L0 COUV P4-J2 — câblage : la fermeture prépare, le démarrage suivant signale le brouillon",
+    "file": "extensions/pi-session-journal/index.ts",
+    "find": "    signalerBrouillon(ctx, sessionCwd);\n",
+    "replace": "    void signalerBrouillon;\n"
+  },
+  {
+    "test": "L0 COUV P4-J3 — câblage : compaction et fin de run préparent, jamais pendant un run ouvert",
+    "file": "extensions/pi-session-journal/index.ts",
+    "find": "      if (runOuvert(rc.contexte).length > 0) {",
+    "replace": "      if (false) {"
+  },
+  {
+    "test": "L0 COUV P4-BR1 — le bloc injecté tient 3 000 octets et 40 lignes, séparateur, en-tête et marqueur compris",
+    "file": "extensions/pi-project-brief/bloc.ts",
+    "find": "    Buffer.byteLength(avant + b, \"utf-8\") <= BLOC_OCTETS_MAX && (avant + b).split(\"\\n\").length - avant.split(\"\\n\").length + 1 <= BLOC_LIGNES_MAX;",
+    "replace": "    (avant + b).split(\"\\n\").length - avant.split(\"\\n\").length + 1 <= BLOC_LIGNES_MAX;"
+  },
+  {
+    "test": "L0 COUV P4-BR2 — le bloc injecté ne porte aucune ligne de .forge/ et signale la péremption seulement si elle existe",
+    "file": "extensions/pi-project-brief/bloc.ts",
+    "find": "  const gardees = corps.filter((l) => !FORGE.test(l));",
+    "replace": "  const gardees = corps;"
+  },
+  {
+    "test": "L0 COUV P4-BR3 — génération : rien dans l'arbre, exclude intact, candidat hors arbre adopté dans le cache",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "      copyFileSync(attendu, cachePath(l));",
+    "replace": "      copyFileSync(attendu, cachePath(l)); copyFileSync(attendu, join(l.racine, \"BRIEF.md\"));"
+  },
+  {
+    "test": "L0 COUV P4-BR4 — un candidat de 41 lignes est tronqué à 40 avec la note ; une écriture ailleurs est ignorée",
+    "edits": [
+      {
+        "file": "extensions/pi-project-brief/index.ts",
+        "find": "    if (ecrit !== attendu) return undefined;",
+        "replace": "    void 0;"
+      },
+      {
+        "file": "extensions/pi-project-brief/index.ts",
+        "find": "      text = readFileSync(attendu, \"utf-8\");",
+        "replace": "      text = readFileSync(ecrit, \"utf-8\");"
+      },
+      {
+        "file": "extensions/pi-project-brief/index.ts",
+        "find": "      writeFileSync(attendu, `${lines.slice",
+        "replace": "      writeFileSync(ecrit, `${lines.slice"
+      }
+    ]
+  },
+  {
+    "test": "L0 COUV P4-BR5 — session suivante : le cache est injecté au premier tour, borné, puis péremption au changement de commit",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "    if (!brief || injected) return undefined;",
+    "replace": "    if (!brief) return undefined;"
+  },
+  {
+    "test": "L0 COUV P4-BR6 — le cache est isolé par worktree et par branche",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "dossier: join(t.contexte.communDir, \"pi-brief\", t.contexte.cle)",
+    "replace": "dossier: join(t.contexte.communDir, \"pi-brief\")"
+  },
+  {
+    "test": "L0 COUV P4-BR7 — un ancien .pi/BRIEF.md non suivi est conservé, signalé, et n'est plus injecté",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "    return readFileSync(cachePath(l), \"utf-8\");",
+    "replace": "    return readFileSync(existsSync(versionedPath(l)) ? versionedPath(l) : cachePath(l), \"utf-8\");"
+  },
+  {
+    "test": "L0 COUV P4-BR8 — commitBrief : la copie versionnée est injectée, jamais écrite ; un diff est laissé à Mo",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "      // The versioned copy is Mo's: a diff is left beside the cache, nothing is written in the tree.",
+    "replace": "      writeFileSync(versionedPath(l), readFileSync(cachePath(l), \"utf-8\"));"
+  },
+  {
+    "test": "L0 COUV P4-BR9 — .forge/ est exclu du parcours et du digest, y compris sous commitBrief",
+    "edits": [
+      {
+        "file": "extensions/pi-project-brief/index.ts",
+        "find": "const LS = `git ls-files | grep -v '^\\\\.forge/'`;",
+        "replace": "const LS = `git ls-files`;"
+      },
+      {
+        "file": "extensions/pi-project-brief/index.ts",
+        "find": "    const sansForge = body.split(\"\\n\").filter((x) => !FORGE.test(x)).join(\"\\n\");",
+        "replace": "    const sansForge = body;"
+      }
+    ]
+  },
+  {
+    "test": "L0 COUV P4-BR10 — hors contexte de travail (HEAD détaché), /brief est indisponible et n'écrit rien",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "  if (!t.ok) return { raison: t.raison };",
+    "replace": "  if (!t.ok) return { racine: cwd, dossier: join(cwd, \".pi-brief-hors\"), head: \"\" };"
+  },
+  {
+    "test": "L0 COUV P4-AG1 — les sources canoniques sont sous .agents/, les anciens emplacements ont disparu, pi les charge par settings",
+    "file": "settings.json",
+    "find": "    \".agents/skills\"",
+    "replace": "    \"skills\""
+  },
+  {
+    "test": "L0 COUV P4-AG2 — les sorties versionnées sont exactement celles des sources : génération déterministe, aucun écart",
+    "file": "subagent-only/harnais-cibles.ts",
+    "find": "const ENTETE = (source: string) => `généré par bin/generer-harnais depuis ${source} — ne pas éditer à la main`;",
+    "replace": "const ENTETE = (source: string) => `généré depuis ${source}`;"
+  },
+  {
+    "test": "L0 COUV P4-AG3 — le générateur n'écrit que dans les sorties désignées et refuse un nom qui en sortirait",
+    "file": "subagent-only/harnais-cibles.ts",
+    "find": "    if (!SORTIES_DESIGNEES.some((p) => c.chemin.startsWith(`${p}/`)) || c.chemin.includes(\"..\")) {",
+    "replace": "    if (false) {"
+  },
+  {
+    "test": "L0 COUV P4-AG4 — la vérification compare sans écrire ; un orphelin est signalé, jamais supprimé",
+    "file": "subagent-only/harnais-cibles.ts",
+    "find": "      if (!connus.has(chemin)) r.push({ chemin, motif: \"orphelin\" });",
+    "replace": "      void connus;"
+  },
+  {
+    "test": "L0 COUV P4-AG5 — chaque cible traduit le rôle : outils, lecture seule et shell selon les outils du rôle",
+    "file": "subagent-only/harnais-cibles.ts",
+    "find": "    if (!ecrit) perms.push(\"  - action: edit\\n    resource: \\\"*\\\"\\n    effect: deny\");",
+    "replace": "    void ecrit;"
+  },
+  {
+    "test": "L0 COUV P4-AG6 — /check-config : forme de .agents/memory dans les deux régimes, bundle jamais en prérequis",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "      if (avant.includes(f)) bloquants.push(",
+    "replace": "      if (false) bloquants.push("
+  },
+  {
+    "test": "L0 COUV P4-X1 — publication nominale : commit exact, premier ajout, index hors périmètre préservé",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "        fchmodSync(fd, 0o644);",
+    "replace": "        fchmodSync(fd, 0o755);"
+  },
+  {
+    "test": "L0 COUV P4-F2 — un secret hors des commandes n'atteint pas le brouillon, l'omission est comptée",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "    const objectifEntier = s.objectif ? filtrer(s.objectif, omissions) : null;",
+    "replace": "    const objectifEntier = s.objectif ? s.objectif : null;"
+  },
+  {
+    "test": "L0 COUV P4-F3 — l'objectif est filtré entier avant la troncature : aucun fragment d'une forme refusée",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "    const objectifEntier = s.objectif ? filtrer(s.objectif, omissions) : null;",
+    "replace": "    const objectifEntier = s.objectif ? filtrer(tronquer(s.objectif, OBJECTIF_CARACTERES_MAX), omissions) : null;"
+  },
+  {
+    "test": "L0 COUV P4-F4 — la branche publiée dans HANDOFF passe le filtre",
+    "file": "extensions/pi-session-journal/memoire.ts",
+    "find": "    const branchePubliee = filtrer(cx.branche, omissions) ?? \"(omise par le filtre)\";",
+    "replace": "    const branchePubliee = cx.branche;"
+  },
+  {
+    "test": "L0 COUV P4-X4 — l'empreinte lie les crochets : un crochet ajouté après examen est refusé",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    crochets,\n    attributs: attr.out,",
+    "replace": "    crochets: [],\n    attributs: attr.out,"
+  },
+  {
+    "test": "L0 COUV P4-X7 — un filtre applicable aux chemins publiés est refusé à l'examen, avant toute application",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    if (m && (ATTRIBUTS_TRANSFORMANTS as readonly string[]).includes(m[2]) && m[3] !== \"unspecified\" && m[3] !== \"unset\") {",
+    "replace": "    if (false) {"
+  },
+  {
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "      if (mode !== c.mode || blob !== c.blob) {\n        return arreter(\"apres-indexation\"",
+    "replace": "      if (mode !== c.mode) {\n        return arreter(\"apres-indexation\"",
+    "test": "L0 COUV P4-X18 — un filtre apparu en cours d'opération change les blobs indexés : arrêt avant le commit"
+  },
+  {
+    "test": "L0 COUV P4-X8 — crochet qualifié en échec pendant le commit : arrêt, HEAD au parent, preuves et retour arrière",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    if (cm.code !== 0) return arreter(\"avant-commit\", \"le commit a échoué (crochet en échec ou refus de git)\", { \"commit.txt\": `${cm.out}\\n${cm.err}` });",
+    "replace": "    void cm;"
+  },
+  {
+    "test": "L0 COUV P4-X9 — un crochet de la séquence non qualifié est refusé à l'examen, avant toute application ; HEAD reste au parent",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "  if (nonQualifies.length > 0) {",
+    "replace": "  if (false) {"
+  },
+  {
+    "test": "L0 COUV P4-X15 — crochets qualifiés de la configuration pi : publication conforme, crochets actifs",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    return { nom, sha256: s, sequence, qualifie: Object.hasOwn(CROCHETS_ADJUGES, nom) && CROCHETS_ADJUGES[nom] === s };",
+    "replace": "    return { nom, sha256: s, sequence, qualifie: false };"
+  },
+  {
+    "edits": [
+      {
+        "file": "extensions/pi-session-journal/publication.ts",
+        "find": "    if (JSON.stringify(commites) !== JSON.stringify(attendusTries)) {",
+        "replace": "    if (false) {"
+      },
+      {
+        "file": "extensions/pi-session-journal/publication.ts",
+        "find": "    if (indexHorsPerimetre(cx, attendus, git) !== idx0) return arreter(\"apres-commit\", \"index hors périmètre modifié par le commit\");",
+        "replace": "    void 0;"
+      }
+    ],
+    "test": "L0 COUV P4-X16 — fenêtre exclusive rompue (ajout à l'index après les contrôles) : écart constaté après le commit, retour soumis à décision"
+  },
+  {
+    "test": "L0 COUV P4-X17 — destination réelle hors du dépôt (lien sur le chemin) : examen refusé, rien écrit ailleurs",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    if (!dest.ok) return { ok: false, raison: `destination non sûre : ${dest.raison}` };",
+    "replace": "    void dest;"
+  },
+  {
+    "test": "L0 COUV P4-X19 — fichier publié devenu lié entre l'examen et l'application : arrêt avant application, rien écrit au travers",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "      if (!v.ok) return arreter(\"avant-application\", `destination non sûre : ${v.raison}`);",
+    "replace": "      void v;"
+  },
+  {
+    "test": "L0 COUV P4-BR11 — candidateDir dont la destination réelle est dans l'arbre : refusé avant écriture, rien dans l'arbre",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "    return destinationHorsArbre(fichier, l.racine).ok ? fichier : null;",
+    "replace": "    return fichier;"
+  },
+  {
+    "test": "L0 COUV P4-BR12 — /brief sans argument : le message envoyé est borné et sans .forge/, préambule et commitBrief compris",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "        pi.sendUserMessage(message, { deliverAs: \"followUp\" });",
+    "replace": "        pi.sendUserMessage(`Current project brief:\\n\\n${courant}`, { deliverAs: \"followUp\" });"
+  },
+  {
+    "test": "L0 COUV P4-BR13 — candidat à liens multiples au chemin de session : ni troncature au travers, ni adoption",
+    "file": "extensions/pi-project-brief/index.ts",
+    "find": "    if (!destinationHorsArbre(attendu, l.racine).ok) return undefined;",
+    "replace": "    void 0;"
+  },
+  {
+    "test": "L0 COUV P4-AG7 — le générateur vérifie toutes les destinations réelles avant d'écrire : un lien ou un fichier lié refuse tout",
+    "file": "subagent-only/harnais-cibles.ts",
+    "find": "  if (refus.length > 0) return { ok: false, refus };",
+    "replace": "  if (false) return { ok: false, refus };"
+  },
+  {
+    "test": "L0 COUV P4-X20 — référence locale divergente : un crochet égal à une copie locale modifiée n'est pas qualifié ; HEAD au parent",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "    return { nom, sha256: s, sequence, qualifie: Object.hasOwn(CROCHETS_ADJUGES, nom) && CROCHETS_ADJUGES[nom] === s };",
+    "replace": "    return { nom, sha256: s, sequence, qualifie: s === (() => { try { return sha256(readFileSync(join(process.env[\"PI_CODING_AGENT_DIR\"] ?? \"\", \"git-hooks\", nom))); } catch { return \"\"; } })() };"
+  },
+  {
+    "test": "L0 COUV P4-X21 — git ne permet pas de lire la configuration des crochets : l'examen échoue",
+    "file": "extensions/pi-session-journal/publication.ts",
+    "find": "  if (r.code !== 0 || !r.out.trim()) return { ok: false, raison: \"chemin des crochets illisible : contenu du commit non garanti\" };",
+    "replace": "  if (r.code !== 0 || !r.out.trim()) return { ok: true, crochets: [] };"
   }
 ]

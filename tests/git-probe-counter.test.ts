@@ -466,7 +466,10 @@ test("l'inventaire est celui qu'on croit : un lanceur ajouté le fait bouger", (
     // 18 : LOT-REPRISES ajoute le `git ls-files` compté de `subagent-only/consommateurs.ts` (R1-a).
     // 20 : LOT-EFFICACITÉ ajoute le `git ls-tree` et le `git cat-file` comptés de
     // `subagent-only/injection.ts` (E2), qui lisent T_L pour la revue initiale.
-    [["counted-git", 20], ["opaque-shell", 3], ["outside-recovery", 2]],
+    // outside-recovery 3 : la phase 4 ajoute le lanceur unique de `extensions/pi-session-journal/memoire.ts`
+    // (`gitReel`), hors de toute fenêtre de reconstruction : préparation du brouillon de mémoire,
+    // publication par `bin/publier-memoire`, contexte de travail du brief.
+    [["counted-git", 20], ["opaque-shell", 3], ["outside-recovery", 3]],
     "l'inventaire a changé — classer le nouveau site plutôt que d'ajuster ce compte",
   );
 });

@@ -35,6 +35,10 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { DOSSIER_SKILLS, dossierRoles, dossierSkills } from "../../subagent-only/emplacements.ts";
+import { ecarts as ecartsHarnais, SORTIES_DESIGNEES } from "../../subagent-only/harnais-cibles.ts";
+import { contexteDeTravail, verifierMemoire } from "../pi-session-journal/memoire.ts";
+
 interface CheckConfigSettings {
   /** Skills never injected into a child. Reported, never an error. */
   orchestratorOnlySkills?: string[];
@@ -106,13 +110,13 @@ function readText(path: string): string | undefined {
   }
 }
 
-/** Directory names under skills/ that contain a SKILL.md. */
+/** Directory names under .agents/skills/ that contain a SKILL.md (phase 4, B5). */
 function skillsOnDisk(root: string): string[] {
   try {
-    return readdirSync(join(root, "skills"), { withFileTypes: true })
+    return readdirSync(dossierSkills(root), { withFileTypes: true })
       .filter((e) => e.isDirectory())
       .map((e) => e.name)
-      .filter((name) => existsSync(join(root, "skills", name, "SKILL.md")))
+      .filter((name) => existsSync(join(dossierSkills(root), name, "SKILL.md")))
       .sort();
   } catch {
     return [];
@@ -162,7 +166,7 @@ except Exception:
     have_yaml = False
 out = {}
 for n in names:
-    p = os.path.join(root, "skills", n, "SKILL.md")
+    p = os.path.join(root, ".agents", "skills", n, "SKILL.md")
     try:
         text = open(p, encoding="utf-8").read()
     except Exception as e:
@@ -245,7 +249,7 @@ interface AgentCheck {
  */
 function checkAgent(root: string, file: string, skillSet: Set<string>): AgentCheck {
   const out: AgentCheck = { file, blocking: [], report: [] };
-  const path = join(root, "subagent-only", "agents", file);
+  const path = join(dossierRoles(root), file);
   const text = readText(path);
   if (!text) {
     out.blocking.push(`agents/${file}: unreadable`);
@@ -371,10 +375,10 @@ export default function (pi: ExtensionAPI): void {
 
       // --- declared vs present ---------------------------------------------
       for (const name of [...skillsDeclaredInAgentsMd(root)].sort()) {
-        if (!diskSet.has(name)) blocking.push(`AGENTS.md declares '${name}' — not in skills/`);
+        if (!diskSet.has(name)) blocking.push(`AGENTS.md declares '${name}' — not in ${DOSSIER_SKILLS}/`);
       }
       for (const name of [...reviewerFacing].sort()) {
-        if (!diskSet.has(name)) blocking.push(`reviewerFacingSkills lists '${name}' — not in skills/`);
+        if (!diskSet.has(name)) blocking.push(`reviewerFacingSkills lists '${name}' — not in ${DOSSIER_SKILLS}/`);
       }
 
       // --- the Review delta marker -----------------------------------------
@@ -383,23 +387,23 @@ export default function (pi: ExtensionAPI): void {
       // mid-sentence when it points at the domain skills; an unanchored or
       // count-insensitive check would either miss a duplicate or trip on prose.
       for (const name of disk) {
-        const text = readText(join(root, "skills", name, "SKILL.md")) ?? "";
+        const text = readText(join(dossierSkills(root), name, "SKILL.md")) ?? "";
         const count = text.split("\n").filter((l) => l.trimEnd() === DELTA_MARKER).length;
         const hasTell = DELTA_TELLS.some((t) => text.includes(`\n${t}`));
 
         if (count > 1) {
-          blocking.push(`skills/${name}: ${count} '${DELTA_MARKER}' headings — the slicer cuts at the first`);
+          blocking.push(`${DOSSIER_SKILLS}/${name}: ${count} '${DELTA_MARKER}' headings — the slicer cuts at the first`);
         } else if (reviewerFacing.has(name) && count === 0) {
           blocking.push(
-            `skills/${name}: no '${DELTA_MARKER}' heading. Renamed? A reviewer would be ` +
+            `${DOSSIER_SKILLS}/${name}: no '${DELTA_MARKER}' heading. Renamed? A reviewer would be ` +
               `handed the whole file with no severity table and would invent one.`,
           );
         } else if (count === 0 && hasTell) {
           blocking.push(
-            `skills/${name}: carries a delta section but no '${DELTA_MARKER}' heading above it`,
+            `${DOSSIER_SKILLS}/${name}: carries a delta section but no '${DELTA_MARKER}' heading above it`,
           );
         } else if (count === 1 && !reviewerFacing.has(name)) {
-          report.push(`skills/${name}: has a Review delta but is not in reviewerFacingSkills`);
+          report.push(`${DOSSIER_SKILLS}/${name}: has a Review delta but is not in reviewerFacingSkills`);
         }
       }
 
@@ -409,18 +413,18 @@ export default function (pi: ExtensionAPI): void {
       for (const name of disk) {
         const r = fm[name];
         if (!r) {
-          blocking.push(`skills/${name}: frontmatter could not be checked`);
+          blocking.push(`${DOSSIER_SKILLS}/${name}: frontmatter could not be checked`);
           continue;
         }
         if (r.degraded) degraded = true;
         if (!r.ok) {
-          blocking.push(`skills/${name}: ${r.error}`);
+          blocking.push(`${DOSSIER_SKILLS}/${name}: ${r.error}`);
           continue;
         }
-        if (!r.name) blocking.push(`skills/${name}: frontmatter has no 'name'`);
+        if (!r.name) blocking.push(`${DOSSIER_SKILLS}/${name}: frontmatter has no 'name'`);
         else if (r.name !== name)
-          blocking.push(`skills/${name}: frontmatter name '${r.name}' != directory`);
-        if (!r.hasDescription) blocking.push(`skills/${name}: frontmatter has no 'description'`);
+          blocking.push(`${DOSSIER_SKILLS}/${name}: frontmatter name '${r.name}' != directory`);
+        if (!r.hasDescription) blocking.push(`${DOSSIER_SKILLS}/${name}: frontmatter has no 'description'`);
       }
       if (degraded) {
         report.push(
@@ -432,11 +436,11 @@ export default function (pi: ExtensionAPI): void {
       // --- agent definitions -------------------------------------------------
       let agentFiles: string[] = [];
       try {
-        agentFiles = readdirSync(join(root, "subagent-only", "agents"))
+        agentFiles = readdirSync(dossierRoles(root))
           .filter((f) => f.endsWith(".md"))
           .sort();
       } catch {
-        blocking.push("subagent-only/agents/ unreadable — no delegation is possible");
+        blocking.push(".agents/agents/ unreadable — no delegation is possible");
       }
       const delegation = delegationProblem(root);
       if (delegation) blocking.push(delegation);
@@ -544,19 +548,41 @@ export default function (pi: ExtensionAPI): void {
       const readme = readText(join(root, "README.md"));
       if (!readme) report.push("README.md unreadable — documentation drift not checked");
       else for (const name of disk) {
-        if (!readme.includes(name)) report.push(`skills/${name}: absent from README.md`);
+        if (!readme.includes(name)) report.push(`${DOSSIER_SKILLS}/${name}: absent from README.md`);
       }
       for (const name of disk) {
         if (reviewerFacing.has(name) || orchestratorOnly.has(name) || mechanism.has(name)) continue;
         report.push(
-          `skills/${name}: in none of reviewer-facing, mechanism, orchestrator-only — intentional?`,
+          `${DOSSIER_SKILLS}/${name}: in none of reviewer-facing, mechanism, orchestrator-only — intentional?`,
         );
       }
       // A mechanism skill carrying a delta would be weighing itself.
       for (const name of mechanism) {
-        if (!diskSet.has(name)) blocking.push(`mechanismSkills lists '${name}' — not in skills/`);
+        if (!diskSet.has(name)) blocking.push(`mechanismSkills lists '${name}' — not in ${DOSSIER_SKILLS}/`);
         else if (reviewerFacing.has(name))
-          blocking.push(`skills/${name}: listed as both mechanism and reviewer-facing`);
+          blocking.push(`${DOSSIER_SKILLS}/${name}: listed as both mechanism and reviewer-facing`);
+      }
+
+      // --- phase 4 : sources .agents/, sorties générées, mémoire du projet -------
+      for (const ancien of ["skills", join("subagent-only", "agents")]) {
+        if (existsSync(join(root, ancien))) {
+          report.push(`${ancien}/ still present — the canonical sources are under .agents/ since phase 4`);
+        }
+      }
+      if (SORTIES_DESIGNEES.some((d) => existsSync(join(root, d)))) {
+        try {
+          for (const e of ecartsHarnais(root)) report.push(`${e.chemin}: ${e.motif} — run bin/generer-harnais`);
+        } catch (e) {
+          report.push(`generated outputs not checkable: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      const projet = contexteDeTravail(ctx.cwd);
+      if (projet.ok) {
+        const m = verifierMemoire(projet.contexte.racine);
+        if (m.present) {
+          for (const l of m.bloquants) blocking.push(`memory ${l}`);
+          for (const l of m.constats) report.push(`memory ${l}`);
+        }
       }
 
       // --- output -------------------------------------------------------------

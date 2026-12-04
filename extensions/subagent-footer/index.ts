@@ -17,12 +17,13 @@ import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { loadAgents, type AgentDefinition } from "../../subagent-only/agents.js";
+import { dossierRoles } from "../../subagent-only/emplacements.js";
 import {
   formatModels, parse, parseRun, renderRun, RUN_STATUS_KEY, STATUS_KEY,
   type RoleName, type RoleState } from "../../subagent-only/run-state.js";
 
 const AGENT_DIR = process.env.PI_AGENT_DIR ?? join(homedir(), ".pi", "agent");
-const AGENTS_DIR = join(AGENT_DIR, "subagent-only", "agents");
+const AGENTS_DIR = dossierRoles(AGENT_DIR);
 
 /** Fixed order. Line 2 writes and judges, line 3 only reads — the grouping is the point. */
 const ROWS: RoleName[][] = [

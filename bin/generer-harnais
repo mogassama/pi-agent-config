@@ -1,0 +1,45 @@
+#!/usr/bin/env -S node --experimental-strip-types --no-warnings
+/**
+ * generer-harnais — les sorties des autres harnais, depuis les sources canoniques `.agents/` (phase 4, B5).
+ *
+ *   bin/generer-harnais [<dépôt>]              écrit les sorties désignées, n'en supprime aucune
+ *   bin/generer-harnais --verifier [<dépôt>]   compare seulement ; n'écrit rien
+ *
+ * Sorties désignées, et seulement elles : .claude/skills, .claude/agents, .codex/agents,
+ * .opencode/agents. Un orphelin (sortie sans source) est signalé, jamais supprimé.
+ *
+ * Codes : 0 conforme ou écrit ; 1 écart (vérification), orphelin ou destination refusée (rien écrit) ;
+ * 2 usage ou source illisible. Toutes les destinations réelles sont vérifiées avant la première écriture.
+ */
+import { join, resolve } from "node:path";
+import { cibles, ecarts, ecrireSorties } from "../subagent-only/harnais-cibles.ts";
+
+const args = process.argv.slice(2);
+const verifier = args[0] === "--verifier";
+if (verifier) args.shift();
+if (args.length > 1) {
+  console.error("usage : bin/generer-harnais [--verifier] [<dépôt>]");
+  process.exit(2);
+}
+const racine = resolve(args[0] ?? join(import.meta.dirname, ".."));
+
+let liste;
+try {
+  liste = cibles(racine);
+} catch (e) {
+  console.error(`source illisible : ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(2);
+}
+
+if (!verifier) {
+  const r = ecrireSorties(racine);
+  if (!r.ok) {
+    for (const x of r.refus) console.error(`refus    ${x}`);
+    console.error("rien n'a été écrit : destination réelle non sûre");
+    process.exit(1);
+  }
+}
+const e = ecarts(racine);
+for (const x of e) console.log(`${x.motif.padEnd(9)} ${x.chemin}`);
+if (e.length === 0) console.log(`conforme : ${liste.length} sortie(s)`);
+process.exit(e.length === 0 ? 0 : 1);

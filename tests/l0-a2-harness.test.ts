@@ -374,10 +374,10 @@ preservation("C-P1-F02", "une lane déjà ouverte se rejoint même quand son uni
  * aujourd'hui : elle dériverait en silence, et la preuve porterait sur un rôle qui
  * n'existe pas. Le worker du dépôt est le sujet.
  */
-const ROLES = loadAgents(join(REPO, "subagent-only", "agents"));
+const ROLES = loadAgents(join(REPO, ".agents", "agents"));
 function argvDe(nom: string, extensions?: string[]): string[] {
   const agent = ROLES.get(nom);
-  precondition(agent !== undefined, `le rôle ${nom} doit exister dans subagent-only/agents/`);
+  precondition(agent !== undefined, `le rôle ${nom} doit exister dans .agents/agents/`);
   const ctx = { agentDir: REPO, selfDir: join(REPO, "subagent-only"), runId: "R", cwd: REPO };
   return buildSpawnPlan(extensions ? { ...agent!, extensions } : agent!, "tâche", ctx).args;
 }

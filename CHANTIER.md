@@ -1,4 +1,4 @@
-# Chantier — état au 3 décembre 2026
+# Chantier — état au 4 décembre 2026
 
 *Registre de la configuration pi. Ce qui est fait quitte « à faire », ce qui a été
 tranché ne garde que sa raison, ce qu'une mesure a réfuté le dit.*
@@ -20,7 +20,9 @@ le dernier sans aucun échec. **Septembre — le chantier `3c`** : un audit exte
 la parallélisation des writers possible sous preuves. Aucune régression d'audit ne reste
 ouverte.
 
-**État courant (03-12, après les lots C et R du lot de solidification et le nettoyage des résidus de R) :** branche
+**État courant (04-12, après le portage documentaire, la charte de simplification générale et la clôture du lot G) :** branche `feat/subagent-extension`, tête distante et commit publié `ab3b718f5cb21e5c70c5055affa22c7e52e44995` (portage documentaire du suivi, message « docs(suivi): consolidate M5 and lots C and R »), arbre `8d8095f1f1094662eb08211ab1af2e74fc1ca3d3`, parent unique `0c725d46…` (lot R), delta de deux chemins, `CHANTIER.md` et `SUIVI.md` ; établi puis publié le 03-12, par un push unique en avance rapide, sans force ni étiquette. Les textes versionnés sont ceux de la consolidation du 03-12 (`SUIVI.md` `0c8564d2…`, ce fichier `41621ed6…`) ; le texte de cette mise à jour du 04-12 n'est pas encore au dépôt et son portage documentaire reste à soumettre. **Sept consommations d'autorisation de push sont conservées, aucune autorisation n'est disponible** (les six du 03-12 et celle du portage, `dba12cec…`) ; la prochaine recette de publication vérifie exactement sept consommations avant et huit après. La charte de simplification générale (manifeste `1e6ba9d4…`) remplace les anciennes règles générales (voir § 5 et § 9) ; le Projet claude.ai est une copie de lecture facultative, réalignée à la main par Mo le 03-12. Le lot G est clos le 04-12 (`7d0fafff…`) : G1 conforme, activation des quatre crochets attestée dans le dépôt de configuration, aucun dépôt de projet désigné ni qualifié ; G2, étude de faisabilité de la garde système (preuves de bac et sonde Mac limitée à son dépôt de test), rattachée à la phase 8 sans code dans G ; **dette, déduite de la portée observée : exposition transitoire des dépôts de projet jusqu'à la phase 8**. Le périmètre décidé du lot de solidification (D, C, R, G) est clos. **Le candidat technique qualifié historique demeure `2def810f56d96bb459716efda4d409028b14de72`, arbre `b1a99caa0e31e96cbc5279dbca19781335ac764b`** ; les qualifications natives de C (`10df05fb…`) et de R (`70794a42…`) restent consignées à part ; aucune qualification générale de pi, montée de version ni mesure QD n'en est déduite. **Aucune phase n'est ouverte** : la phase 4 garde sa condition d'entrée (décision sur `.agents/memory/`) ; la configuration de modèles ne change pas.
+
+*État du 03-12 (après les lots C et R du lot de solidification et le nettoyage des résidus de R), remplacé le 04-12 par le paragraphe ci-dessus et conservé — « six consommations », « tête distante et commit publié `0c725d46…` », « les textes versionnés de ce dépôt restent ceux du 22-10 » et « G en attente de ses conditions » y décrivent l'état du 03-12 :* **État du 03-12 :** branche
 `feat/subagent-extension`, tête distante et commit publié `0c725d4640750d6b8ffa2fbf64705fd8b5cc28a8` (lot R, message «
 fix(pi-adapt): exact native provenance; pin npm packages »), arbre `70794a42f6051086b71d1c3cf8897352eaecf8a1`, parent
 unique `2fd5e3a62b923503a9c1296299484cee6c68f670` (lot C, message « fix(subagent): enforce pi identity and extend
@@ -181,6 +183,14 @@ unique `aa0fc55c…`), arbre documentaire `a53c81ef3de406c5e83b3761f52a837544474
   nul. **Cela ne qualifie pas pi en général, n'ouvre aucune phase et ne ferme aucune dette.** Détail : `SUIVI.md`, *Ce
   qui est fait*, « Lots C et R du lot de solidification, premier démarrage de pi et nettoyage des résidus ».
 
+- **Portage documentaire publié (03-12), charte de simplification générale (03-12) et lot G clos (04-12)** — portage :
+  commit `ab3b718f…`, arbre `8d8095f1…`, parent unique `0c725d46…` (R), delta de `CHANTIER.md` et `SUIVI.md`, un push
+  unique en avance rapide, septième consommation `dba12cec…`, six historiques conservées, aucune autorisation
+  disponible ; portage Git clos. Charte : voir § 5 et § 9. Lot G : plan v4 adjugé, G1 conforme (activation des crochets
+  attestée dans le dépôt de configuration, aucun dépôt de projet observé), G2 (étude de faisabilité, preuves de bac ; garde système rattachée à la phase 8, aucun code), clôture le 04-12.
+  **Cela ne qualifie pas pi en général, n'ouvre aucune phase et ne ferme aucune dette.** Détail : `SUIVI.md`, *Ce
+  qui est fait*, « Portage documentaire, charte de simplification, lot G et fin du lot de solidification ».
+
 *Ordre de la suite (adjugé le 08-10, repris aux clôtures des phases 0, 3 et 2) :* LOT-PI-ADAPT clos, POST-1,
 POST-2, POST-3 et POST-3b achevés, POST-3c, phase 0, phase 3 et phase 2 publiés (phase 0 achevée au niveau B,
 attribution non établie ; phase 3 achevée au niveau A ; phase 2 techniquement close dans le périmètre de son
@@ -208,6 +218,8 @@ exécutée en bac Linux sous Node 22.22.0. Elle compte 25 exécutions, deux emp�
 satisfaits sur 82. La seconde campagne cible sous Node 26 reste suspendue. Le témoin sous Node 26 est devenu conforme
 lors du rejeu distinct sous pi 0.86.0. La montée et le calendrier des phases 9b et 10 restent réservés à leurs
 décisions propres. Le diagnostic reste premier dans l'ordre historique. La phase 4 garde sa condition d'entrée.
+
+*Précisé le 04-12 (portage documentaire publié, charte, lot G ; adjudications de Sol `a5e10200…`, `1e6ba9d4…`, `3e3bc62d…`, `7d0fafff…`) :* le portage documentaire du suivi est publié (03-12, `ab3b718f…`, sur R) ; la charte de simplification générale est adoptée (03-12) ; le lot G est clos (04-12) et, avec D, C et R, **le périmètre décidé du lot de solidification est clos**. Les cases du plan restent telles quelles (celle des gardes appuyées sur Git et le système reste ouverte, avec une note : G1 et G2 sont faits) ; la garde système elle-même est rattachée à la phase 8. G3 reste hors lot, R1 sans code, R3 réservé ; l'extraction d'`index.ts` reste hors lot. L'ordre du 08-10 n'est pas modifié : **aucune phase n'est ouverte** ; la phase 4 garde sa condition d'entrée ; maxParallel reste en phase 8 et la montée de pi en phase 9b. Un nouveau portage documentaire (cette mise à jour) reste à soumettre, base publiée `ab3b718f…`, sept consommations en entrée.
 **Aucune phase n'est ouverte.** Détail : § 10 et `SUIVI.md`.
 
 *Ordre du 16-10, à la clôture de la phase 3, remplacé le 22-10 et conservé :* LOT-PI-ADAPT clos, POST-1, POST-2, POST-3 et POST-3b achevés, POST-3c, phase 0 et phase
@@ -768,6 +780,12 @@ qui est prouvé.
 | **Recettes d'actes futurs : à adapter au profil qu'elles utiliseront** *(28-11)* | Les épingles des recettes historiques (Git 2.56.0, Node v26.12.0) gardent leur domaine de validité ; l'outillage présent (Git 2.56.1, Node v26.13.1) n'est pas qualifié par M5. Avant tout acte qui en dépend, l'épingle Git et le verrou Node du profil réellement utilisé sont présentés et prouvés, puis adjugés par Sol dans le dossier d'acte |
 | **Lot de solidification : retenu après la reprise et avant la phase 4** *(28-11)* | Principe adjugé (`c7a51aab…`, P1), plan à soumettre : diagnostic de pi 1.7.0 en bac d'abord, puis contrats manquants, réduction ciblée des surfaces fragiles, gardes appuyées sur Git et le système ; extraction d'`index.ts` optionnelle. Le lot n'est pas une phase numérotée ; l'ordre du 08-10 est inchangé ; la phase 4 garde sa condition d'entrée ; le calendrier de 9b et 10 est réservé au retour du diagnostic |
 | **Composition des modèles : candidats à éprouver, configuration inchangée** *(28-11)* | Trois éditeurs distincts pour worker, reviewer et advisor sur toute combinaison activable, un repli qualifié par rôle ; Sonnet reste le reviewer principal. Les candidats et leurs accès sont éprouvés avant toute activation, sur adjudication ; les données client exigent les conditions du trajet réellement utilisé. Détail : § 10 |
+| **Charte de simplification générale** *(03-12)* | Remplace les anciennes règles générales de fonctionnement (manifeste `1e6ba9d4…`) : autonomie en bac dans le périmètre du lot, livraison groupée, une adjudication consolidée (y compris pour la recette sur le Mac réel), opérations engageantes soumises à adjudication et autorisation explicite (push : autorisation exacte à usage unique), validation par Opus puis contrôle indépendant de Sol puis tests finaux de Mo, nettoyage par l'annexe B. Annexe A : règles techniques maintenues. Les décisions techniques et historiques acquises gardent leur portée |
+| **Une phase entière par lot** *(règles du soir du 03-12, rapportées par Mo le 04-12)* | Mode de travail validé par Mo, distinct de la charte : un plan, une construction autonome en bac, une livraison, une adjudication, une recette Mac regroupant tests, commit et push, une mise à jour du suivi en fin de phase. Il regroupe les gestes sans supprimer les adjudications ni autorisations propres aux opérations engageantes, que la charte maintient (art. 4, 5, 11). Nouvelle conversation seulement quand la conversation devient trop lourde ; nettoyage obligatoire avant chaque ouverture et chaque mise à jour du suivi |
+| **Sources de référence du suivi ; le Projet claude.ai est une copie de lecture** *(03-12)* | `SUIVI.md` et `CHANTIER.md` publiés et la dernière boîte locale reçue font foi (décision `427a5994…`, charte art. 10). Actualisation du Projet facultative, par geste manuel de Mo (CHANTIER, SUIVI, boîte à la racine), relue et comparée à l'octet par Sonnet. L'essai d'écriture par Sonnet est arrêté avant écriture : l'outil exige la lecture intégrale du fichier dans la session, aucun moyen de remplacement exact n'est établi. Réalignement fait le 03-12, constat `f01aee30…` |
+| **Autorisations de push : sept consommations historiques, aucune disponible** *(03-12)* | Remplace pour l'état courant la ligne du 28-11 (« quatre consommations »), conservée comme historique : s'ajoutent celle de la publication de C (`25d20208…`), celle de R (`fec35125…`) et celle du portage documentaire (`dba12cec…`). Mêmes règles : aucune suppression, remise à disposition ni recréation ; exacte, à usage unique, créée par l'opérateur ou sa recette, jamais par un agent. La prochaine recette de publication vérifie les sept historiques, leurs empreintes et le nombre exact de consommations (sept avant, huit après) |
+| **Lot G clos ; garde système rattachée à la phase 8** *(04-12)* | Adjudication finale `7d0fafff…`, plan v4 `3e3bc62d…`. G1 conforme (`172a0d7c…`) : activation attestée dans le dépôt de configuration, portée système et globale vide, aucun dépôt de projet désigné ni qualifié ; sonde Seatbelt limitée à son dépôt de test (trois refus), profil complet et pi sous confinement à éprouver en phase 8. G2 (`860bb5a2…`) : faisabilité étudiée ; verdicts Linux et surcoût d'environ 3,7 ms par lancement = preuves de bac, lues sans rejeu ; garde rattachée à la phase 8 avec les lanes éphémères, aucun code dans G, aucune injection de crochets. G3 hors lot, R1 sans code, R3 réservé. Le lot de solidification est clos dans son périmètre décidé |
+| **Exposition transitoire des dépôts de projet : dette acceptée jusqu'à la phase 8** *(04-12)* | D'après les portées relevées, un commit d'enfant dans un dépôt de projet ne serait arrêté que par `role-guard`, lexical ; déduit, non observé (aucun dépôt de projet n'a été désigné ni qualifié par G1). Dette connue et déclarée, sans généralisation aux configurations locales non relevées ; à reprendre au plan de la phase 8 |
 
 ---
 
@@ -1073,6 +1091,9 @@ réussie des points d'entrée et au type de l'export par défaut ; l'appel des f
 *Conservées en place, sauf décision distincte :* la sauvegarde du préfixe npm et la copie de répétition, les dossiers
 mis à l'écart et les dossiers de preuve.
 
+
+**Statut au 04-12 (portage documentaire, charte, lot G).** *Aucune dette historique n'est fermée par ces actes.* *Ajoutée :* exposition transitoire des dépôts de projet (§ 5) jusqu'à la phase 8. *Limites reçues de G :* G1 n'a désigné ni qualifié aucun dépôt de projet ; la sonde Seatbelt porte sur trois refus dans son dépôt de test et ne conclut ni à un profil complet ni à pi sous confinement ; les quinze verdicts Linux et la mesure d'environ 3,7 ms sont des preuves de bac, E1 portant sur les quatre vérifications du script et non sur un inventaire de l'hôte ; `sandbox-exec` est déprécié par Apple ; l'état écrit par un enfant pi (sessions, authentification, caches) et le réseau restent à mesurer ou à décider en phase 8. *Écart consigné :* l'invocation 2 de G1 a été lancée sans accord préalable après le refus de l'invocation 1 ; aucune autorisation rétroactive. *Restent ouvertes, inchangées :* O1-4 ; O2-1 ; O2-4 et portabilité ; P3 non clos ; littéraux factices des tests ; TOKEN_SOURCES ; backlog B1 à B10 du plan de phase 3 (`66e79b46…`, hors dépôt) ; limites propres à la phase 2 ; écarts d'espace libre non établis du 03-12 ; dettes de sécurité historiques ci-dessus.
+
 ---
 
 ## 9. Méthode — comment un changement entre dans le dépôt
@@ -1080,6 +1101,8 @@ mis à l'écart et les dossiers de preuve.
 *Née au LOT 2, tenue jusqu'au correctif C4. Les règles ci-dessous décrivent le protocole
 historique complet. Pour les lots futurs, les orientations adjugées le 06-10 s'appliquent
 selon le niveau déclaré dans leur plan et adjugé avec lui.*
+
+**Précisé le 04-12 (charte de simplification générale du 03-12, manifeste `1e6ba9d4…`).** La charte remplace les anciennes règles générales de fonctionnement ; le protocole décrit ci-dessous est conservé comme **historique** et comme source des preuves et des mutants de chaque lot, non comme procédure de livraison courante. Restent vivants : l'annexe A (règles techniques maintenues), l'annexe B (procédure standard de nettoyage, qui régit désormais le nettoyage décrit plus bas), l'article 5 (opérations engageantes), l'article 7 (toute recette livrée à Mo est intégralement éprouvée sur faux Mac, avec `TESTS.txt`), l'article 10 (suivi) et l'article 11 (proportionnalité et continuité). Les niveaux A, B et C ci-dessous sont des décisions historiques acquises et restent applicables dans leur périmètre.
 
 **Niveaux A, B, C.** A couvre intégration, registres, lanes, gardes de sûreté, contrats C0,
 adaptation pi et tout instrument dont le résultat autorise établissement, gel, push ou
@@ -1398,13 +1421,13 @@ n'ajoutent rien ; le mode plan reste écarté (Forge en amont, plan gelé, adjud
     applicable aux conversations et tâches Codex.
 11. Lots C, R et G, diagnostic de pi 1.7.0 — *arbitré le 03-12 (`005a7cc6…`)* : G attend ses conditions, le
     rattachement est consigné, les cases du plan restent en l'état, l'extraction d'`index.ts` reste hors lot ; le
-    diagnostic a été livré le 30-11 (voir « Avancement au 03-12 »).
+    diagnostic a été livré le 30-11 (voir « Avancement au 03-12 »). *[04-12]* G est clos (clôture `7d0fafff…`) : G1 conforme, G2 rattachée à la phase 8 ; le périmètre décidé du lot de solidification est clos.
 12. Référence technique — *arbitré le 03-12 (`005a7cc6…`)* : la désignation historique du lot pi-adapt (`2def810f…`)
     est conservée ; les qualifications natives des arbres exacts de C (`10df05fb…`, décision `d6e969ea…`) et de R
     (`70794a42…`, décision `f2926083…`) sont consignées à part, sous pi 0.86.0, Node 26.14.0 et Git 2.56.1, chacune
     dans son périmètre.
 13. Portage documentaire : base publiée désormais `0c725d46…` (R) ; sa recette conserverait six consommations
-    historiques, dont celles de C et de R. Quand le soumettre ?
+    historiques, dont celles de C et de R. Quand le soumettre ? *[04-12]* Fait : établi puis publié le 03-12 (`ab3b718f…`), septième consommation `dba12cec…`. Un nouveau portage documentaire, celui de la mise à jour du 04-12, reste à soumettre : base publiée `ab3b718f…`, sept consommations en entrée.
 
 *Les décisions du § 5 gouvernent l'exploitation. Les questions 2 à 6 attendent les plans concernés. Ce § 10 est un
 portage de propositions et d'arbitrages : il ne change aucune configuration, n'active aucun modèle et n'ouvre aucune

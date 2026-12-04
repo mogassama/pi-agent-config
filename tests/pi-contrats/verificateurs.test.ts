@@ -325,6 +325,23 @@ const EMPREINTES_BASE: Array<[string, string, string]> = [
 ];
 /** Base : SHA-256 de C2.9 sans ses invites (`prompt`, `prompts`). */
 const C2_9_SANS_INVITES_BASE = "0695721cf1e66e6322563d6fc0acfc179a230f9aa4f255357398a91f9317b7e6";
+/**
+ * Phase 4 (plan v2 adjugé, Q-P4-6) : les scénarios de C2.5 changent de lieu — le brief est lu dans le
+ * cache du contexte de travail, hors de l'arbre, et le candidat est écrit hors de l'arbre. Seuls ces
+ * cinq scénarios changent ; leurs attendus restent ceux de la base, comparés ci-dessous.
+ */
+const EMPREINTES_PHASE4: Record<string, string> = {
+  "C2.5": "cc07be2adc836875c3ce7f12bd1f378953ffa17d273f84745fb3619dd28597ba",
+  "C2.5-tool_result": "54fe22272fd16b51ad852279ec9b0f6fc1bac757bffd0f4e173c7258fc4b11e9",
+  "C2.5/b": "a2cf8a76a487731f387ce00e4727642e0f4d1bf7321aaea13198eeb63415d82a",
+  "C2.5-tool_result/b": "834a6817817bb42e57e3e2d8eac8c507362c59a3033aa9c595dd9bdd061131f1",
+  "C2.5/b-syntaxe": "1a3677206796b9f26787c32e2ca6d239dc4cd172a6af178224d711df38edb1ae",
+  // Fixture du skill de C2.7 sous .agents/skills/ (emplacement canonique lu par check-config), attendus inchangés.
+  "C2.7": "87af8bfb361a36039200eb96dcd05cdcaa25e626385f33548f6db479c45dff9d",
+  "C2.7/b-syntaxe": "303267cf56b6bbb55453543cff2a4493cfed8598d23125299cb7cbd577493b24",
+};
+// C2.9/b de la base (ab3b718f) sans prompts ni retirerDuCandidat : calculé sur le scénario de la base.
+const EMPREINTE_C2_9B_SANS_RETRAIT_BASE = "220171876a09327828d09da7aad9402434286f08725d3a97c31f3f61eeafdd30";
 const empreinte = (x: unknown) => createHash("sha256").update(JSON.stringify(x, (_k, v) => (typeof v === "function" ? `fonction:${String(v)}` : v))).digest("hex");
 const sans = (o: Record<string, unknown>, ...cles: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !cles.includes(k)));
 const invites = (s: { prompt: string; prompts?: string[] }) => [s.prompt, ...(s.prompts ?? [])];
@@ -341,10 +358,16 @@ test(`phase 2 — témoin : exécutions existantes inchangées en entrées, argv
       assert.equal(empreinte(sans(x.attendus, "C2.9/montee")), attendus, "C2.9 : attendus de la base, plus C2.9/montee");
       assert.equal(x.attendus["C2.9/montee"], "satisfait");
     } else if (id === "C2.9/b") {
-      assert.equal(empreinte(sans(x.scenario, "prompts")), scenario, "C2.9/b : scénario de la base, prompts explicite");
+      // Phase 4 : seul le chemin retiré du candidat change (.agents/agents, emplacement canonique des rôles).
+      assert.equal(empreinte(sans(x.scenario, "prompts", "retirerDuCandidat")), EMPREINTE_C2_9B_SANS_RETRAIT_BASE, "C2.9/b : scénario de la base hors chemin retiré, prompts explicite");
+      assert.deepEqual(x.scenario.retirerDuCandidat, [".agents/agents"], "C2.9/b : rôles retirés à l'emplacement canonique");
+      assert.equal(scenario, "fd3854b829198cc6f2af9e5805d6758feb51bfaceec9ca18fdeb3eea253de2fa", "C2.9/b : empreinte de la base");
       assert.deepEqual(x.scenario.prompts, []);
       assert.deepEqual(invites(x.scenario), ["délègue"], "C2.9/b : argv de la base");
       assert.equal(empreinte(x.attendus), attendus, "C2.9/b : attendus inchangés");
+    } else if (id in EMPREINTES_PHASE4) {
+      assert.equal(empreinte(x.scenario), EMPREINTES_PHASE4[id], `${id} : scénario de la phase 4`);
+      assert.equal(empreinte(x.attendus), attendus, `${id} : attendus de la base`);
     } else {
       assert.equal(empreinte(x.scenario), scenario, `${id} : scénario de la base`);
       assert.equal(empreinte(x.attendus), attendus, `${id} : attendus de la base`);
@@ -353,7 +376,7 @@ test(`phase 2 — témoin : exécutions existantes inchangées en entrées, argv
   assert.ok(EXECUTIONS_PHASE2.every((x) => !l.includes(x)), "EXECUTIONS_PHASE2 distincte des listes existantes");
 });
 
-test("phase 2 — témoin : harnais.ts = base + les seuls ajouts déclarés, reprise gardée par s.reprise", () => {
+test("phase 2 — témoin : harnais.ts = base + les seuls ajouts déclarés (phases 2 et 4), reprise gardée par s.reprise", () => {
   let t = readFileSync(join(ICI_CONTRATS, "harnais.ts"), "utf8");
   const unique = (motif: string) => {
     const i = t.indexOf(motif);
@@ -369,6 +392,9 @@ test("phase 2 — témoin : harnais.ts = base + les seuls ajouts déclarés, rep
   retirerBloc("/**\n * Phase 2 : seconde invocation, avec `-c`", "\n}\n\n");
   remplacer("    ...(t.reprise ? { reprise: observerReprise(t) } : {}),\n", "");
   retirerBloc("/** Phase 2 : observations de la seconde invocation", "\n}\n\n");
+  // Phase 4 : les deux seuls ajouts déclarés (cache du brief posé par la fonction même de l'extension).
+  remplacer('import { contexteDeTravail } from "../../extensions/pi-session-journal/memoire.ts";\n', "");
+  retirerBloc("  if (s.fichiersCacheBrief && Object.keys(s.fichiersCacheBrief).length > 0) {\n", "    poser(join(t.contexte.communDir, \"pi-brief\", t.contexte.cle), s.fichiersCacheBrief);\n  }\n");
   assert.equal(createHash("sha256").update(t).digest("hex"), HARNAIS_BASE_SHA256, "le reste de harnais.ts est celui de la base, à l'octet");
 });
 

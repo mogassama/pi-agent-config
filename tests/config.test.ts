@@ -21,7 +21,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const AGENTS_DIR = join(ROOT, "subagent-only", "agents");
+const AGENTS_DIR = join(ROOT, ".agents", "agents");
 
 interface Frontmatter {
   name: string;
@@ -102,7 +102,7 @@ for (const a of AGENTS) {
 
   test(`${a.file}: every skill resolves`, () => {
     for (const s of [...a.skills, ...a.mechanism]) {
-      assert.ok(existsSync(join(ROOT, "skills", s, "SKILL.md")), `skill '${s}' not on disk`);
+      assert.ok(existsSync(join(ROOT, ".agents", "skills", s, "SKILL.md")), `skill '${s}' not on disk`);
     }
   });
 

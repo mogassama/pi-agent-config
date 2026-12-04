@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomBytes } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { loadAgents } from "../../subagent-only/agents.js";
+import { dossierRoles } from "../../subagent-only/emplacements.js";
 import { dispatch, type RunResult } from "../../subagent-only/dispatch.js";
 import {
   commandeDeTestDuFichierDetail, commandeEtablie, decisionCommandeDeclaree, type CommandeRetenue, type DecisionCommandeDeclaree,
@@ -4788,7 +4789,7 @@ export default function (pi: ExtensionAPI) {
     CHARGEMENT = { argv1: process.argv[1], pile: new Error().stack ?? "" };
     Error.stackTraceLimit = limite;
   }
-  const agents = loadAgents(join(SELF_DIR, "agents"));
+  const agents = loadAgents(dossierRoles(AGENT_DIR));
   PI_API = pi as unknown as typeof PI_API;
 
   pi.registerCommand("subagent-report", {
@@ -5135,7 +5136,7 @@ export default function (pi: ExtensionAPI) {
   if (agents.size === 0) {
     // Loud, and only in the orchestrator's console: a delegation primitive
     // that registers nothing would look like a model refusing to delegate.
-    console.error(`subagent: no agent definitions found in ${join(SELF_DIR, "agents")}`);
+    console.error(`subagent: no agent definitions found in ${dossierRoles(AGENT_DIR)}`);
     return;
   }
 

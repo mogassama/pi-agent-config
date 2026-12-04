@@ -27,6 +27,7 @@ import { capturerPiReel, construire, differences, inventaire, verifierIsolement,
 import { PIEGE_C6_2, C2_11 as C2_11_S, C2_12 as C2_12_S, CONTRE_EPREUVES_A, CONTRE_EPREUVES_REELLES, EXECUTIONS_NOMINALES, EXCLUSIONS_C2, POINTS_C2, SCOPE_C2_11, type ContreEpreuveA, type EntreeCwd, type Execution, type Simulateur } from "./scenarios.ts";
 import { ERREUR_FOURNISSEUR, IMAGE, KEEP_RECENT_TOKENS_K9, MESURES_PREALABLES, NOMINAL, REDEFINITION_READ, SUBMIT, SUMMARIZATION_SYSTEM_PROMPT, SUMMARIZATION_SYSTEM_PROMPT_SHA256, TEMOINS, VIRTUELS, verifierC2_7, verifierC2_8, verifierC3, verifierC3_2, verifierC7, verifierC8_2, type ObservationsMesure, type Scenario, type Verdict } from "./scenarios.ts";
 import type { Identite } from "./generer-identite.ts";
+import { contexteDeTravail } from "../../extensions/pi-session-journal/memoire.ts";
 
 export const VERSION_QUALIFIEE = "0.86.0";
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -379,6 +380,12 @@ function preparerItem1(s: Scenario, iso: Isolement): void {
   };
   poser(iso.chemins.cwd, s.fichiersCwd);
   poser(iso.chemins.tmp, s.fichiersTmp);
+  if (s.fichiersCacheBrief && Object.keys(s.fichiersCacheBrief).length > 0) {
+    // Phase 4 : le cache du brief du contexte de travail du cwd, par la fonction même que lit l'extension.
+    const t = contexteDeTravail(iso.chemins.cwd);
+    if (!t.ok) throw new Error(`cache du brief : contexte de travail introuvable (${t.raison})`);
+    poser(join(t.contexte.communDir, "pi-brief", t.contexte.cle), s.fichiersCacheBrief);
+  }
   if (s.gitIdentite) {
     // K8 : git config --local uniquement, aucune variable GIT_*, aucune configuration réelle.
     const git = join(iso.chemins.bin, "git");

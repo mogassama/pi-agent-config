@@ -26,6 +26,7 @@ import type { AgentDefinition } from "./agents.js";
 import { sliceSkillFile } from "./slicer.js";
 import { NOTE_COMMANDE_DE_TEST, NOTE_COMMANDE_DECLAREE } from "./test-command.js";
 import { BUILTIN_PROVIDERS, DRAPEAUX, entreesPaquet, extensionLocale, PROVIDER_PACKAGE, racineGit, racineNpm } from "./pi-adapt.ts";
+import { dossierSkills } from "./emplacements.ts";
 
 export interface BuildContext {
   /** ~/.pi/agent */
@@ -197,13 +198,13 @@ export function providerExtensionFor(model: string): string | null {
 }
 
 function resolveSkill(name: string, ctx: BuildContext): string {
-  const p = join(ctx.agentDir, "skills", name, "SKILL.md");
+  const p = join(dossierSkills(ctx.agentDir), name, "SKILL.md");
   if (existsSync(p)) return p;
   // The orchestrator now chooses skills per call, so a wrong name is a runtime
   // possibility rather than a config error. Name the valid ones.
   let available = "";
   try {
-    available = readdirSync(join(ctx.agentDir, "skills")).sort().join(", ");
+    available = readdirSync(dossierSkills(ctx.agentDir)).sort().join(", ");
   } catch {
     /* ignore */
   }

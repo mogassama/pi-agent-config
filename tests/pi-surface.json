@@ -37,6 +37,7 @@
       "testOnly": false,
       "fichiers": [
         "extensions/pi-bq-cost-sentinel/index.ts",
+        "extensions/pi-check-config/index.ts",
         "extensions/pi-lint-gate/index.ts",
         "extensions/pi-project-brief/index.ts",
         "extensions/pi-session-journal/index.ts",
@@ -470,6 +471,16 @@
     },
     {
       "type": "evenement",
+      "nom": "session_before_compact",
+      "statut": "hors-couche",
+      "raison": "phase 4 : extensions/pi-session-journal/index.ts prépare le brouillon de mémoire portable hors de l'arbre, désactivé par défaut ; présent dans pi 0.86.0 (paquet publié lu en bac), non qualifié par les contrats pi, prouvé par L0 P4-J3 sur faux pi",
+      "testOnly": false,
+      "fichiers": [
+        "extensions/pi-session-journal/index.ts"
+      ]
+    },
+    {
+      "type": "evenement",
       "nom": "session_shutdown",
       "statut": "sous-contrat",
       "contrats": [
@@ -592,9 +603,13 @@
       "fichiers": [
         "extensions/compaction-guard/index.ts",
         "extensions/pi-lint-gate/index.ts",
+        "extensions/pi-session-journal/index.ts",
         "subagent-only/role-guard.ts",
         "tests/pi-contrats/sonde.ts"
-      ]
+      ],
+      "exclusionsC2": {
+        "extensions/pi-session-journal/index.ts": "phase 4 : repérage d'une fin de run intégré pour préparer le brouillon de mémoire, désactivé par défaut ; enregistrement et effet non qualifiés par C2, prouvés par L0 P4-J3 sur faux pi"
+      }
     },
     {
       "type": "flux",

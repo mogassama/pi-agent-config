@@ -674,7 +674,8 @@ couverture("P2-H08", "montée idempotente ; refusée sur illisible, DELEGATION.m
   const agentSansDelegation = realpathSync(mkdtempSync(join(tmpdir(), "pi-p2h-agent-")));
   jetables.push(agentSansDelegation);
   mkdirSync(join(agentSansDelegation, "subagent-only"), { recursive: true });
-  execFileSync("cp", ["-R", join(REPO, "subagent-only", "agents"), join(agentSansDelegation, "subagent-only", "agents")]);
+  execFileSync("mkdir", ["-p", join(agentSansDelegation, ".agents")]);
+  execFileSync("cp", ["-R", join(REPO, ".agents", "agents"), join(agentSansDelegation, ".agents", "agents")]);
   const refus: Array<[string, (r: string) => void | string | Promise<unknown>, Parameters<typeof charger>[1], Parameters<typeof contexteDEpreuve>[0]]> = [
     ["marqueur invalide sans manifeste", (r) => { mkdirSync(join(r, RUNS)); writeFileSync(join(r, RUNS, ".git"), "x\n"); }, {}, {}],
     ["intégrations inexploitables", (r) => { runVide(r, (m) => { m.ledgers = { integrations: 1 }; }); }, {}, {}],

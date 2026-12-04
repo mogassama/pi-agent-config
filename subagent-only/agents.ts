@@ -6,7 +6,7 @@
  * that is added here: per-role extension whitelist, skill slices, session
  * regime, turn ceiling, wall timeout, fallback models.
  *
- * Read from subagent-only/agents/, NOT ~/.pi/agent/agents/. That directory is
+ * Read from .agents/agents/ (phase 4; formerly subagent-only/agents/), NOT ~/.pi/agent/agents/. That directory is
  * pi-subagents' convention and still holds live definitions; the two must not
  * collide while both primitives run. It moves at the switchover, not before.
  */

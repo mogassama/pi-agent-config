@@ -361,7 +361,7 @@ const LIGNE = (etat: string) =>
 /** Un répertoire d'agent d'épreuve : les seules pièces que `/check-config` lit, copiées du dépôt. */
 function agentDEpreuve(delegation: "nominal" | "absent" | "illisible" | "vide"): string {
   const d = tmp(`pi-p2g4-${delegation}-`);
-  for (const p of ["AGENTS.md", "README.md", "settings.json", "skills", "extensions", "subagent-only/agents", "subagent-only/envelope"]) {
+  for (const p of ["AGENTS.md", "README.md", "settings.json", ".agents/skills", "extensions", ".agents/agents", "subagent-only/envelope", "subagent-only/emplacements.ts"]) {
     cpSync(join(REPO, p), join(d, p), { recursive: true });
   }
   const f = join(d, "subagent-only", "DELEGATION.md");

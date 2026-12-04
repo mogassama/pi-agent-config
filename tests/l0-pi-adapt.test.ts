@@ -82,7 +82,9 @@ function references(): Record<string, any> {
   const stimuli = Object.entries(ref.entrees as Record<string, string>).filter(([f]) => STIMULI.test(f));
   precondition(stimuli.length === 10, `dix stimuli attendus dans les entrées des références, ${stimuli.length} trouvés`);
   for (const [f, empreinte] of stimuli) {
-    precondition(existsSync(join(RACINE, f)) && sha(readFileSync(join(RACINE, f))) === empreinte, `stimulus ${f} différent de celui des références`);
+    // Phase 4 : les rôles vivent sous `.agents/agents/` (git mv, octets inchangés) ; le stimulus est lu là.
+    const actuel = f.replace(/^subagent-only\/agents\//, ".agents/agents/");
+    precondition(existsSync(join(RACINE, actuel)) && sha(readFileSync(join(RACINE, actuel))) === empreinte, `stimulus ${actuel} différent de celui des références`);
   }
   for (const s of ref.n2.scenarios as Array<{ transcription: string; sha256: string }>) {
     precondition(sha(readFileSync(join(RACINE, "tests/fixtures/pi-adapt", s.transcription))) === s.sha256, `transcription ${s.transcription} différente`);
@@ -96,7 +98,8 @@ function references(): Record<string, any> {
  * Racines : agentDir reçoit les fichiers suivis (`git ls-files --cached`) ou, dans une copie sans
  * .git (celles de l'outil des mutants, qui ne contiennent que les fichiers suivis et L0), tous les
  * fichiers de la copie ; puis la fixture du fournisseur. cwd est le dépôt git minimal des références.
- * Normalisations, symétriques : <AGENTDIR> et <CWD>, rien d'autre.
+ * Normalisations, symétriques : <AGENTDIR> et <CWD> ; depuis la phase 4, le chemin des skills sous
+ * <AGENTDIR>/.agents/skills/ ramené à <AGENTDIR>/skills/ des références. Rien d'autre.
  */
 const SCRIPT_ENFANT = String.raw`
 const { execFileSync } = await import("node:child_process");
@@ -144,7 +147,9 @@ function racines() {
   return { agentDir, cwd, artefacts };
 }
 function normaliseur(r) {
-  const n = (s) => s.split(r.agentDir).join("<AGENTDIR>").split(r.cwd).join("<CWD>");
+  // Phase 4, déclarée : les skills vivent sous <AGENTDIR>/.agents/skills/ (git mv, octets inchangés) ; le
+  // chemin est ramené à celui des références, et rien d'autre ne change.
+  const n = (s) => s.split(r.agentDir).join("<AGENTDIR>").split(r.cwd).join("<CWD>").split("<AGENTDIR>/.agents/skills/").join("<AGENTDIR>/skills/");
   const profond = (v) => typeof v === "string" ? n(v) : Array.isArray(v) ? v.map(profond) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, profond(x)])) : v;
   return profond;
 }
@@ -155,7 +160,7 @@ try {
   if (partie === "n1") {
     const { loadAgents } = await imp("subagent-only/agents.ts");
     const { buildSpawnPlan, describePlan } = await imp("subagent-only/spawn-args.ts");
-    const agents = loadAgents(path.join(R, "subagent-only", "agents"));
+    const agents = loadAgents(path.join(R, ".agents", "agents"));
     const norm = normaliseur(r);
     resultat.plans = ref.n1.plans.map((p) => {
       const agent = agents.get(p.agent);
@@ -168,7 +173,7 @@ try {
     const { loadAgents } = await imp("subagent-only/agents.ts");
     const { dispatch } = await imp("subagent-only/dispatch.ts");
     const { commandeDeTestDetail } = await imp("subagent-only/test-command.ts");
-    const agents = loadAgents(path.join(R, "subagent-only", "agents"));
+    const agents = loadAgents(path.join(R, ".agents", "agents"));
     const fauxPi = path.join(R, "tests", "stubs", "fake-pi.mjs");
     let seq = 0;
     resultat.scenarios = [];

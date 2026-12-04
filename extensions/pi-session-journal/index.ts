@@ -18,8 +18,11 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { appendFile, mkdir } from "node:fs/promises";
+import { readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
+
+import { ecrivainActif, etatDuBrouillon, preparer, releverContexte, runOuvert } from "./memoire.ts";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -319,6 +322,89 @@ function avertirJournalIndisponible(ctx: unknown, motif: string): void {
 }
 
 // ---------------------------------------------------------------------------
+// Mémoire portable (phase 4) — préparation hors de l'arbre, désactivée par défaut
+// ---------------------------------------------------------------------------
+
+/**
+ * Le répertoire de configuration de pi, pour lire `projectMemory.enabled`. Même variable que pi.
+ */
+function agentDir(): string {
+  return process.env["PI_CODING_AGENT_DIR"] ?? join(homedir(), ".pi", "agent");
+}
+
+/**
+ * Préparer le brouillon de mémoire, sans jamais écrire dans l'arbre ni faire échouer la session.
+ *
+ * Désactivé par défaut : sans `projectMemory.enabled === true` (ou la variable de recette
+ * `PI_PROJECT_MEMORY=1`), rien n'est fait et rien n'est dit. Un report se dit ; une préparation se dit,
+ * avec la commande d'examen. La publication n'est jamais déclenchée d'ici.
+ */
+function preparerMemoire(
+  ctx: unknown,
+  cwd: string,
+  declencheur: "compaction" | "fermeture" | "fin-de-run",
+  entrees: unknown[],
+): void {
+  try {
+    if (!cwd || !ecrivainActif(agentDir())) return;
+    const rc = releverContexte(cwd);
+    if (!rc.ok) {
+      notifierSansJeter(ctx, `mémoire : rien préparé (${rc.raison})`, "warning");
+      return;
+    }
+    const r = preparer(rc.contexte, { declencheur, entrees });
+    if (!r.ok) {
+      notifierSansJeter(ctx, `mémoire : préparation reportée (${r.raison}) ; le brouillon existant est conservé`, "warning");
+      return;
+    }
+    if (r.etat === "prepare") {
+      const props = r.propositions.length
+        ? ` ; propositions à confirmer : ${r.propositions.join(" ; ")}`
+        : "";
+      notifierSansJeter(
+        ctx,
+        `mémoire : brouillon ${r.version} préparé (${r.chemins.join(", ")}) ; ` +
+          `examiner avec bin/publier-memoire examiner <dépôt>${props}`,
+        "info",
+      );
+    }
+  } catch (e) {
+    notifierSansJeter(ctx, `mémoire : préparation impossible (${e instanceof Error ? e.message : String(e)})`, "warning");
+  }
+}
+
+/** Au démarrage : dire qu'un brouillon non publié existe, à jour ou périmé. Ne publie jamais. */
+function signalerBrouillon(ctx: unknown, cwd: string): void {
+  try {
+    if (!cwd || !ecrivainActif(agentDir())) return;
+    const rc = releverContexte(cwd);
+    if (!rc.ok) return;
+    const e = etatDuBrouillon(rc.contexte);
+    if (!e.present || e.publie) return;
+    notifierSansJeter(
+      ctx,
+      `mémoire : brouillon ${e.version} non publié, ${e.etat} (base ${e.base.slice(0, 12)}) ; ` +
+        "récupérable par bin/publier-memoire examiner <dépôt>",
+      e.etat === "à jour" ? "info" : "warning",
+    );
+  } catch {
+    // jamais bloquant
+  }
+}
+
+/** La taille cumulée des registres d'intégration : un changement signale qu'un run a pu intégrer. */
+function tailleRegistres(racine: string): number {
+  try {
+    const dir = join(racine, ".pi-subagent-runs");
+    let n = 0;
+    for (const f of readdirSync(dir)) if (f.endsWith("-integrations.jsonl")) n += statSync(join(dir, f)).size;
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Extension entry point
 // ---------------------------------------------------------------------------
 
@@ -329,6 +415,8 @@ export default function (pi: ExtensionAPI): void {
   let sessionName = "";
   let sessionCwd = "";
   let hasNamed = false;
+  /** Taille des registres d'intégration au dernier relevé, pour repérer une fin de run intégré. */
+  let registres = -1;
 
   // -------------------------------------------------------------------------
   // session_start
@@ -353,6 +441,7 @@ export default function (pi: ExtensionAPI): void {
 
     if (event.reason === "resume") {
       hasNamed = true;
+      signalerBrouillon(ctx, ctx.cwd);
       return;
     }
 
@@ -373,6 +462,8 @@ export default function (pi: ExtensionAPI): void {
     } catch {
       // Not a git repo, git not installed, or timeout — silently skip
     }
+
+    signalerBrouillon(ctx, sessionCwd);
   });
 
   // -------------------------------------------------------------------------
@@ -398,9 +489,47 @@ export default function (pi: ExtensionAPI): void {
   });
 
   // -------------------------------------------------------------------------
+  // Mémoire portable : compaction et fin de run intégré préparent le brouillon
+  // -------------------------------------------------------------------------
+  pi.on("session_before_compact", (_event, ctx) => {
+    try {
+      preparerMemoire(ctx, ctx.cwd, "compaction", ctx.sessionManager.getEntries() as unknown[]);
+    } catch {
+      // Une compaction ne dépend jamais de la mémoire.
+    }
+    return undefined;
+  });
+
+  pi.on("turn_end", (_event, ctx) => {
+    try {
+      if (!ecrivainActif(agentDir())) return;
+      const rc = releverContexte(ctx.cwd);
+      if (!rc.ok) return;
+      const t = tailleRegistres(rc.contexte.racine);
+      const avant = registres;
+      registres = t;
+      // Premier relevé : référence. Ensuite, un registre qui a grandi et plus aucun run ouvert.
+      if (avant < 0 || t === avant) return;
+      if (runOuvert(rc.contexte).length > 0) {
+        registres = avant;
+        return;
+      }
+      preparerMemoire(ctx, ctx.cwd, "fin-de-run", ctx.sessionManager.getEntries() as unknown[]);
+    } catch {
+      // jamais bloquant
+    }
+  });
+
+  // -------------------------------------------------------------------------
   // session_shutdown
   // -------------------------------------------------------------------------
   pi.on("session_shutdown", async (_event, ctx) => {
+    // La mémoire d'abord, indépendante du journal : une erreur de l'un ne prive pas l'autre.
+    try {
+      preparerMemoire(ctx, ctx.cwd ?? sessionCwd, "fermeture", ctx.sessionManager.getEntries() as unknown[]);
+    } catch {
+      // jamais bloquant
+    }
     try {
       // If session_start never ran (e.g., "resume" reason), nothing to log
       if (sessionStartTime === 0) return;

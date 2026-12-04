@@ -1,0 +1,46 @@
+#!/usr/bin/env -S node --experimental-strip-types --no-warnings
+/**
+ * publier-memoire — le commit dédié de `.agents/memory/`, lancé par Mo seul (phase 4, plan v2).
+ *
+ *   bin/publier-memoire examiner <dépôt>               montre le contenu, l'index, les crochets et
+ *                                                      l'empreinte d'autorisation ; n'écrit rien
+ *   bin/publier-memoire publier <dépôt> <empreinte>    applique et committe ce contenu exact
+ *
+ * Fenêtre exclusive : pi arrêté, aucune opération git concurrente dans le dépôt. Au premier écart,
+ * arrêt, preuves sous le brouillon, retour arrière décrit et jamais exécuté.
+ *
+ * Codes : 0 conforme ; 1 arrêt ou refus, motif imprimé ; 2 usage.
+ */
+import { examiner, publier } from "../extensions/pi-session-journal/publication.ts";
+
+const [verbe, depot, empreinte, ...reste] = process.argv.slice(2);
+const usage = () => {
+  console.error("usage : bin/publier-memoire examiner <dépôt> | publier <dépôt> <empreinte>");
+  process.exit(2);
+};
+if (!depot || reste.length > 0) usage();
+
+if (verbe === "examiner") {
+  if (empreinte !== undefined) usage();
+  const ex = examiner(depot);
+  if (!ex.ok) {
+    console.error(`refus : ${ex.raison}`);
+    process.exit(1);
+  }
+  console.log(ex.rapport);
+  process.exit(0);
+} else if (verbe === "publier") {
+  if (!empreinte) usage();
+  const r = publier(depot, empreinte);
+  for (const e of r.etapes) console.log(`  ${e}`);
+  if (r.ok) {
+    console.log(`publié : ${r.commit}`);
+    process.exit(0);
+  }
+  console.error(`ARRÊT [${r.arret?.etape}] : ${r.arret?.motif}`);
+  if (r.preuves) console.error(`preuves : ${r.preuves}`);
+  for (const l of r.retourArriere ?? []) console.error(l);
+  process.exit(1);
+} else {
+  usage();
+}

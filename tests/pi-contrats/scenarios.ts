@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { ScenarioFournisseur } from "./fournisseur-scripte.ts";
+import { composerBloc, SEPARATEUR } from "../../extensions/pi-project-brief/bloc.ts";
 
 export type Etat = "satisfait" | "violé" | "indéterminé";
 export type Verdict = { clause: string; etat: Etat; compte: number; detail: string };
@@ -96,6 +97,11 @@ export type Scenario = ScenarioFournisseur & {
   fichiersCwd?: Record<string, string>;
   /** Fichiers texte posés dans le tmp du temporaire, chemin relatif → contenu. */
   fichiersTmp?: Record<string, string>;
+  /**
+   * Phase 4 : fichiers posés dans le cache du brief du contexte de travail du cwd temporaire,
+   * `<git-common-dir>/pi-brief/<clé>/`, hors de l'arbre — là où `pi-project-brief` lit désormais.
+   */
+  fichiersCacheBrief?: Record<string, string>;
   /** Fichiers du cwd dont le contenu final est relevé (absent : null). */
   releverFichiers?: string[];
   /** K8 : identité Git locale fixée et comptes `git rev-list --count --all` avant et après. */
@@ -440,17 +446,18 @@ export const RAPPORT_C2_7 = [
   "check-config — <AGENTDIR>",
   "1 skills — 0 reviewer-facing, 0 mechanism, 0 orchestrator-only. 0 agents on 0 model families",
   "",
-  "BLOCKING  subagent-only/agents/ unreadable — no delegation is possible",
+  "BLOCKING  .agents/agents/ unreadable — no delegation is possible",
   "BLOCKING  subagent-only/DELEGATION.md: missing — the subagents profile cannot compose its prompt, task stays refused",
   "BLOCKING  subagent-only/envelope/envelope.ts: no role schema found. Expected a `const payloads = {` map whose keys are role names. Every per-role check below is suspended.",
   "report    README.md unreadable — documentation drift not checked",
-  "report    skills/contrats-config: in none of reviewer-facing, mechanism, orchestrator-only — intentional?",
+  "report    .agents/skills/contrats-config: in none of reviewer-facing, mechanism, orchestrator-only — intentional?",
   "",
   "Tier 1 failures. Do not stage, do not draft a commit message. Fix each blocking item, re-run /check-config, then resume.",
 ].join("\n");
 
 /**
- * C2.7 (K6). Fixtures sous PI_CODING_AGENT_DIR : un skill `contrats-config` au frontmatter
+ * C2.7 (K6). Fixtures sous PI_CODING_AGENT_DIR : un skill `contrats-config` (sous .agents/skills/ depuis la
+ * phase 4, B5 : emplacement canonique lu par check-config) au frontmatter
  * déclarant name et une description non vide, et un settings.json dont les trois listes de
  * checkConfig sont vides. Aucune autre fixture : AGENTS.md, README.md, subagent-only/ et
  * l'enveloppe sont absents sous cette racine, et leurs rubriques figurent au rapport attendu.
@@ -467,7 +474,7 @@ export const C2_7: Scenario = {
   extensionsDepot: ["extensions/pi-check-config/index.ts"],
   agentDir: {
     "settings.json": JSON.stringify({ checkConfig: { orchestratorOnlySkills: [], reviewerFacingSkills: [], mechanismSkills: [] } }, null, 2) + "\n",
-    "skills/contrats-config/SKILL.md": "---\nname: contrats-config\ndescription: Skill de fixture des contrats C2.7.\n---\n\nCorps de fixture.\n",
+    ".agents/skills/contrats-config/SKILL.md": "---\nname: contrats-config\ndescription: Skill de fixture des contrats C2.7.\n---\n\nCorps de fixture.\n",
   },
   simulateurs: [{ nom: "python3", source: SOURCE_PYTHON3 }],
   sonde: { attendreRapport: { prefixe: "check-config — " } },
@@ -1755,8 +1762,9 @@ export function verifierC2_4BMypy(o: ObservationsMesure): Verdict {
 }
 
 // C2.5 — pi-project-brief
-export const C2_5: Scenario = { nom: "c2-5-brief", prompt: "oriente-toi", outils: "read,ls,grep,find", tours: [{ texte: "brief vu" }], usage: USAGE, contextWindow: 100000, extensionsDepot: [POINTS_C2["C2.5"]], fichiersCwd: { ".pi/BRIEF.md": BRIEF_C2_5 } };
-export const C2_5_B: Scenario = { ...C2_5, nom: "c2-5-b-sans-brief", fichiersCwd: {} };
+// Phase 4 : le brief est lu dans le cache du contexte de travail, hors de l'arbre.
+export const C2_5: Scenario = { nom: "c2-5-brief", prompt: "oriente-toi", outils: "read,ls,grep,find", tours: [{ texte: "brief vu" }], usage: USAGE, contextWindow: 100000, extensionsDepot: [POINTS_C2["C2.5"]], fichiersCacheBrief: { "BRIEF.md": BRIEF_C2_5 } };
+export const C2_5_B: Scenario = { ...C2_5, nom: "c2-5-b-sans-brief", fichiersCacheBrief: {} };
 function comportementC2_5(o: ObservationsMesure): Verdict {
   const e = nouveauxEcarts();
   const p = promptRecu(o, 0, e, "C2.5");
@@ -1778,9 +1786,14 @@ export function verifierC2_5(o: ObservationsMesure): Verdict[] {
 }
 
 /**
- * C2.5, gestionnaire tool_result (A1 du 08-10-2026) : write scripté de .pi/BRIEF.md en 41 éléments,
+ * C2.5, gestionnaire tool_result (A1 du 08-10-2026) : write scripté du candidat en 41 éléments,
  * sans saut final ; troncature à 40 et note reçue au tour suivant. Réglages projectBrief déclarés.
+ *
+ * Phase 4 : le candidat est écrit hors de l'arbre, dans le dossier `candidateDir` déclaré sous le
+ * temporaire de l'isolement (`<TMP>`, relevé depuis le cwd par `../tmp/…`). Rien n'est écrit dans
+ * l'arbre : `.pi/BRIEF.md` reste absent et `.git/info/exclude` inchangé.
  */
+export const CANDIDAT_C2_5 = "../tmp/brief-candidat/BRIEF.md";
 export const BRIEF_41 = Array.from({ length: 41 }, (_, i) => `BRIEF-${String(i + 1).padStart(2, "0")}`).join("\n");
 export const BRIEF_40 = Array.from({ length: 40 }, (_, i) => `BRIEF-${String(i + 1).padStart(2, "0")}`).join("\n");
 export const NOTE_TRONCATURE = "\n\nTruncated to 40 lines by pi-project-brief (was 41). Rewrite it shorter rather than leaving it cut mid-sentence.";
@@ -1788,16 +1801,16 @@ export const C2_5_TR: Scenario = {
   nom: "c2-5-tool-result",
   prompt: "rédige le brief",
   outils: "read,ls,grep,find,write",
-  tours: [outil("w1", "write", { path: ".pi/BRIEF.md", content: BRIEF_41 }), { texte: "brief écrit" }],
+  tours: [outil("w1", "write", { path: "<TMP>/brief-candidat/BRIEF.md", content: BRIEF_41 }), { texte: "brief écrit" }],
   usage: USAGE,
   contextWindow: 100000,
   extensionsDepot: [POINTS_C2["C2.5"]],
-  agentDir: { "settings.json": JSON.stringify({ projectBrief: { enabled: true, maxLines: 40, commitBrief: false } }, null, 2) + "\n" },
-  releverAvant: [".pi/BRIEF.md", ".pi/brief.meta.json", ".git/info/exclude"],
-  releverFichiers: [".pi/BRIEF.md", ".pi/brief.meta.json", ".git/info/exclude"],
+  agentDir: { "settings.json": JSON.stringify({ projectBrief: { enabled: true, maxLines: 40, commitBrief: false, candidateDir: "<TMP>/brief-candidat" } }, null, 2) + "\n" },
+  releverAvant: [CANDIDAT_C2_5, ".pi/BRIEF.md", ".pi/brief.meta.json", ".git/info/exclude"],
+  releverFichiers: [CANDIDAT_C2_5, ".pi/BRIEF.md", ".pi/brief.meta.json", ".git/info/exclude"],
   sortiesFils: true,
 };
-export const C2_5_TR_B: Scenario = { ...C2_5_TR, nom: "c2-5-tool-result-b-40", tours: [outil("w1", "write", { path: ".pi/BRIEF.md", content: BRIEF_40 }), { texte: "brief écrit" }] };
+export const C2_5_TR_B: Scenario = { ...C2_5_TR, nom: "c2-5-tool-result-b-40", tours: [outil("w1", "write", { path: "<TMP>/brief-candidat/BRIEF.md", content: BRIEF_40 }), { texte: "brief écrit" }] };
 
 /** toolResult reçus par le fournisseur portant un bloc text exact. */
 function resultatsAvecBloc(o: ObservationsMesure, texte: string): Array<{ appel: number; toolCallId: string; content: any }> {
@@ -1814,13 +1827,16 @@ function comportementC2_5TR(o: ObservationsMesure): Verdict {
   exiger(e, "C2.5TR/note", avecNote.length >= 1, "violé", "note de troncature non reçue par le fournisseur", "note de troncature exacte reçue au tour suivant");
   if (avecNote.length) {
     const r = avecNote[avecNote.length - 1];
-    exiger(e, "C2.5TR/rattachement", r.toolCallId === "w1", "violé", `note rattachée à ${r.toolCallId}, w1 attendu`, "note rattachée au write w1 de .pi/BRIEF.md");
+    exiger(e, "C2.5TR/rattachement", r.toolCallId === "w1", "violé", `note rattachée à ${r.toolCallId}, w1 attendu`, "note rattachée au write w1 du candidat");
     exiger(e, "C2.5TR/original", r.content.length === 2 && r.content[0]?.type === "text" && r.content[0].text !== NOTE_TRONCATURE && r.content[0].text.length > 0, "violé", `résultat reçu : ${r.content.length} bloc(s)`, "résultat original présent, puis la note");
   }
-  const f = o.fichiers?.[".pi/BRIEF.md"];
-  if (f === undefined) exiger(e, "C2.5TR/fichier-capture", false, "indéterminé", "contenu de .pi/BRIEF.md non relevé");
-  else exiger(e, "C2.5TR/fichier", f === BRIEF_40 + "\n", "violé", `.pi/BRIEF.md après : ${f === null ? "absent" : `${f.length} octets, différent de l'attendu`}`, ".pi/BRIEF.md = 40 premiers éléments joints par \\n, puis un \\n final");
-  exiger(e, "C2.5TR/initial", o.fichiersAvant?.[".pi/BRIEF.md"] === null && o.fichiersAvant?.[".pi/brief.meta.json"] === null, "indéterminé", "BRIEF.md ou brief.meta.json présents avant lancement");
+  const f = o.fichiers?.[CANDIDAT_C2_5];
+  if (f === undefined) exiger(e, "C2.5TR/fichier-capture", false, "indéterminé", "contenu du candidat non relevé");
+  else exiger(e, "C2.5TR/fichier", f === BRIEF_40 + "\n", "violé", `candidat après : ${f === null ? "absent" : `${f.length} octets, différent de l'attendu`}`, "candidat = 40 premiers éléments joints par \\n, puis un \\n final");
+  exiger(e, "C2.5TR/initial", o.fichiersAvant?.[CANDIDAT_C2_5] === null && o.fichiersAvant?.[".pi/BRIEF.md"] === null && o.fichiersAvant?.[".pi/brief.meta.json"] === null, "indéterminé", "candidat, BRIEF.md ou brief.meta.json présents avant lancement");
+  // Phase 4 : aucune écriture dans l'arbre, aucune exclusion ajoutée.
+  exiger(e, "C2.5TR/arbre", o.fichiers?.[".pi/BRIEF.md"] === null && o.fichiers?.[".pi/brief.meta.json"] === null, "violé", "un fichier .pi/ a été écrit dans l'arbre", "rien d'écrit sous .pi/ dans l'arbre");
+  exiger(e, "C2.5TR/exclude", (o.fichiers?.[".git/info/exclude"] ?? null) === (o.fichiersAvant?.[".git/info/exclude"] ?? null), "violé", ".git/info/exclude modifié", ".git/info/exclude inchangé");
   const meta = o.fichiers?.[".pi/brief.meta.json"];
   const revParse = (o.sortiesFils ?? []).filter((x) => (x.args ?? []).join(" ").includes("git rev-parse HEAD"));
   e.vu.push(`effets annexes conservés : brief.meta.json ${meta === null || meta === undefined ? "absent" : JSON.stringify(meta).slice(0, 160)} ; .git/info/exclude avant ${JSON.stringify(o.fichiersAvant?.[".git/info/exclude"] ?? null).slice(0, 60)}, après ${JSON.stringify(o.fichiers?.[".git/info/exclude"] ?? null).slice(0, 80)} ; rev-parse : ${revParse.map((x) => `code ${x.code}, stdout ${JSON.stringify(x.stdout).slice(0, 40)}, stderr ${JSON.stringify(x.stderr).slice(0, 60)}`).join(" | ") || "aucun lancement consigné"}`);
@@ -1835,8 +1851,8 @@ export function verifierC2_5TR(o: ObservationsMesure): Verdict[] {
 /** Contrôle de la contre-épreuve (b) : fichier identique octet pour octet, aucune note. */
 export function verifierC2_5TRB(o: ObservationsMesure): Verdict {
   const e = nouveauxEcarts();
-  const f = o.fichiers?.[".pi/BRIEF.md"];
-  exiger(e, "C2.5TRB/fichier", f === BRIEF_40, "violé", `.pi/BRIEF.md après : ${JSON.stringify(f)?.slice(0, 60)}`, "fichier identique octet pour octet au contenu écrit");
+  const f = o.fichiers?.[CANDIDAT_C2_5];
+  exiger(e, "C2.5TRB/fichier", f === BRIEF_40, "violé", `candidat après : ${JSON.stringify(f)?.slice(0, 60)}`, "fichier identique octet pour octet au contenu écrit");
   exiger(e, "C2.5TRB/sans-note", resultatsAvecBloc(o, NOTE_TRONCATURE).length === 0 && !o.fournisseur.some((a) => JSON.stringify(a.contenus ?? []).includes("Truncated to")), "violé", "note de troncature reçue", "aucune note de troncature reçue");
   exiger(e, "C2.5TRB/resultat", toolResultRecu(o, "w1").length > 0, "indéterminé", "aucun toolResult w1 reçu");
   return conclure("C2.5/b-tool-result", e, 2);
@@ -1953,14 +1969,14 @@ export const C2_9: Scenario = {
   extensionsDepot: [POINTS_C2["C2.9"]],
 };
 // Sans définitions d'agents, `task` n'est pas enregistré et le scénario ne monte pas : l'argv de la base est gardé.
-export const C2_9_B: Scenario = { ...C2_9, nom: "c2-9-b-sans-agents", prompt: "délègue", prompts: [], retirerDuCandidat: ["subagent-only/agents"], outils: "read,ls,grep,find" };
+export const C2_9_B: Scenario = { ...C2_9, nom: "c2-9-b-sans-agents", prompt: "délègue", prompts: [], retirerDuCandidat: [".agents/agents"], outils: "read,ls,grep,find" };
 /** B4 : contrôle de la contre-épreuve : point d'entrée évalué, task absent, message stderr de la fixture déclarée. */
 export function verifierC2_9B(o: ObservationsMesure): Verdict {
   const e = nouveauxEcarts();
   const point = o.candidat ? `${o.candidat}/${POINTS_C2["C2.9"]}` : "";
   exiger(e, "C2.9B/evalue", (o.transpiles ?? []).includes(point), "indéterminé", "point d'entrée subagent non évalué", "point d'entrée évalué");
   exiger(e, "C2.9B/task", outilEnregistre(o, "task").n === 0 && !!sessionStart(o), "violé", "task enregistré ou session_start absent", "task absent");
-  const message = `subagent: no agent definitions found in ${o.candidat}/subagent-only/agents`;
+  const message = `subagent: no agent definitions found in ${o.candidat}/.agents/agents`;
   exiger(e, "C2.9B/message", o.stderr.split("\n").some((l) => l === message), "violé", "message stderr de la fixture absent", `stderr : « ${message} »`);
   exiger(e, "C2.9B/sans-diagnostic", !o.stderr.includes(`Failed to load extension "${point}"`), "violé", "diagnostic de chargement SDK présent");
   return conclure("C2.9/b", e, 4);
@@ -2035,7 +2051,8 @@ export const REFUS_PREFLIGHT_R05 =
 /** Le refus de pi pour un outil inactif, avant `execute` (R06, R07). */
 export const OUTIL_INTROUVABLE = (nom: string) => `Tool ${nom} not found`;
 export const BRIEF_R08 = "# Brief de fixture\n\nMARQUEUR-BRIEF-R08 : orientation déclarée par le scénario.\n";
-export const BLOC_BRIEF_R08 = `\n\n## Project brief\n\n${BRIEF_R08}`;
+/** Phase 4 : le bloc borné que `pi-project-brief` injecte, construit par son module pur. */
+export const BLOC_BRIEF_R08 = `${SEPARATEUR}${composerBloc(BRIEF_R08, false).bloc}`;
 /** Un run non terminé préparé avant la première invocation (R07) : bloqué, sans autre pièce. */
 export const RUN_ID_R07 = "00000000000000a7";
 export const MANIFESTE_R07 = `${JSON.stringify({ version: 2, runId: RUN_ID_R07, status: "planning", nextSeq: 1, continuation_block: { at: "2026-10-17T00:00:00.000Z", code: "RUN_CONTINUATION_BLOCKED" } }, null, 2)}\n`;
@@ -2264,7 +2281,7 @@ export function verifierR07(o: ObservationsMesure): Verdict[] {
 // R08 — composition avec pi-project-brief inchangé, dans les deux ordres explicites de chargement
 export type OrdreR08 = "brief-avant" | "subagent-avant";
 const extensionsR08 = (ordre: OrdreR08) => (ordre === "brief-avant" ? [POINTS_C2["C2.5"], POINTS_C2["C2.9"]] : [POINTS_C2["C2.9"], POINTS_C2["C2.5"]]);
-const baseR08 = (ordre: OrdreR08) => ({ ...BASE_R, extensionsDepot: extensionsR08(ordre), fichiersCwd: { ".gitignore": ".pi-subagent-runs/\n", ".pi/BRIEF.md": BRIEF_R08 } });
+const baseR08 = (ordre: OrdreR08) => ({ ...BASE_R, extensionsDepot: extensionsR08(ordre), fichiersCwd: { ".gitignore": ".pi-subagent-runs/\n" }, fichiersCacheBrief: { "BRIEF.md": BRIEF_R08 } });
 export const R08A = (ordre: OrdreR08): Scenario => ({ ...baseR08(ordre), nom: `p2-r08-a-${ordre}`, prompt: "/subagents on", prompts: ["un", "deux"], outils: "read,ls,grep,find,task", tours: [{ texte: "r1" }, { texte: "r2" }] });
 export const R08B = (ordre: OrdreR08): Scenario => ({ ...baseR08(ordre), nom: `p2-r08-b-${ordre}`, prompt: "un", prompts: ["/subagents on", "deux"], outils: "read,ls,grep,find,task", tours: [{ texte: "r1" }, { texte: "r2" }] });
 export const R08C = (ordre: OrdreR08): Scenario => ({ ...baseR08(ordre), nom: `p2-r08-c-${ordre}`, prompt: "/subagents on", prompts: ["un", "/subagents off", "deux"], outils: "read,ls,grep,find,task", session: "dossier", tours: [{ texte: "r1" }, { texte: "r2" }], reprise: { prompt: "trois", tours: [{ texte: "r3" }] } });
@@ -2769,8 +2786,8 @@ export const EXECUTIONS_NOMINALES: Execution[] = [
   { id: "C2.2", nature: "nominal", scenario: C2_2, description: "pi-secret-gate", verifier: verifierC2_2, attendus: c2("C2.2", ["C2.2/comportement"]) },
   { id: "C2.3", nature: "nominal", scenario: C2_3, description: "pi-bq-cost-sentinel, K7, dry-run > 1 To", verifier: verifierC2_3, attendus: c2("C2.3", ["C2.3/comportement"]) },
   { id: "C2.4", nature: "nominal", scenario: C2_4, description: "pi-lint-gate, ruff et mypy simulés, K3", verifier: verifierC2_4, attendus: c2("C2.4", ["C2.4/comportement-ruff", "C2.4/comportement-mypy"]) },
-  { id: "C2.5", nature: "nominal", scenario: C2_5, description: "pi-project-brief, .pi/BRIEF.md", verifier: verifierC2_5, attendus: c2("C2.5", ["C2.5/comportement"]) },
-  { id: "C2.5-tool_result", nature: "nominal", scenario: C2_5_TR, description: "pi-project-brief, write de .pi/BRIEF.md en 41 éléments (A1)", verifier: verifierC2_5TR, attendus: sat(["C2.5/chargement-tool_result", "C2.5/enregistrement-tool_result", "C2.5/comportement-tool_result"]) },
+  { id: "C2.5", nature: "nominal", scenario: C2_5, description: "pi-project-brief, brief du cache hors de l'arbre", verifier: verifierC2_5, attendus: c2("C2.5", ["C2.5/comportement"]) },
+  { id: "C2.5-tool_result", nature: "nominal", scenario: C2_5_TR, description: "pi-project-brief, write du candidat hors de l'arbre en 41 éléments (A1)", verifier: verifierC2_5TR, attendus: sat(["C2.5/chargement-tool_result", "C2.5/enregistrement-tool_result", "C2.5/comportement-tool_result"]) },
   { id: "C2.6", nature: "nominal", scenario: C2_6, description: "pi-session-journal", verifier: verifierC2_6, attendus: c2("C2.6", ["C2.6/comportement"]) },
   { id: "C2.7", nature: "nominal", scenario: C2_7, description: "pi-check-config, K6", verifier: verifierC2_7Item, attendus: c2("C2.7", ["C2.7/comportement"]) },
   { id: "C2.8", nature: "nominal", scenario: C2_8, description: "compaction-guard, K9", verifier: verifierC2_8Item, attendus: c2("C2.8", ["C2.8/comportement"]) },
@@ -2807,12 +2824,12 @@ export const CONTRE_EPREUVES_REELLES: Execution[] = [
   { id: "C2.3/b", nature: "contre-épreuve", nominal: "C2.3", scenario: C2_3_B, description: "dry-run < 1 Go", verifier: (o) => [...verifierC2_3(o), verifierC2_3B(o)], attendus: { "C2.3/comportement": "violé", "C2.3/b": "satisfait" }, vise: "C2.3/comportement" },
   { id: "C2.4/b-ruff", nature: "contre-épreuve", nominal: "C2.4", scenario: C2_4_B_RUFF, description: "ruff muet", verifier: verifierC2_4, attendus: { "C2.4/comportement-ruff": "violé", "C2.4/comportement-mypy": "satisfait" }, vise: "C2.4/comportement-ruff", cibles: ["C2.4/note-ruff"] },
   { id: "C2.4/b-mypy", nature: "contre-épreuve", nominal: "C2.4", scenario: C2_4_B_MYPY, description: "mypy non disponible, ruff identique", verifier: (o) => [...verifierC2_4(o), verifierC2_4BMypy(o)], attendus: { "C2.4/comportement-mypy": "violé", "C2.4/comportement-ruff": "satisfait", "C2.4/b-mypy": "satisfait" }, vise: "C2.4/comportement-mypy", cibles: ["C2.4/mypy-appel"] },
-  { id: "C2.5/b", nature: "contre-épreuve", nominal: "C2.5", scenario: C2_5_B, description: "sans BRIEF.md", verifier: verifierC2_5, attendus: { "C2.5/comportement": "violé" }, vise: "C2.5/comportement", cibles: ["C2.5/marqueur"] },
-  { id: "C2.5-tool_result/b", nature: "contre-épreuve", nominal: "C2.5-tool_result", scenario: C2_5_TR_B, description: "write de .pi/BRIEF.md en 40 éléments (A1)", verifier: (o) => [...verifierC2_5TR(o), verifierC2_5TRB(o)], attendus: { "C2.5/comportement-tool_result": "violé", "C2.5/b-tool-result": "satisfait" }, vise: "C2.5/comportement-tool_result" },
+  { id: "C2.5/b", nature: "contre-épreuve", nominal: "C2.5", scenario: C2_5_B, description: "sans brief en cache", verifier: verifierC2_5, attendus: { "C2.5/comportement": "violé" }, vise: "C2.5/comportement", cibles: ["C2.5/marqueur"] },
+  { id: "C2.5-tool_result/b", nature: "contre-épreuve", nominal: "C2.5-tool_result", scenario: C2_5_TR_B, description: "write du candidat en 40 éléments (A1)", verifier: (o) => [...verifierC2_5TR(o), verifierC2_5TRB(o)], attendus: { "C2.5/comportement-tool_result": "violé", "C2.5/b-tool-result": "satisfait" }, vise: "C2.5/comportement-tool_result" },
   { id: "C2.6/b", nature: "contre-épreuve", nominal: "C2.6", scenario: C2_6_B, description: "PI_JOURNAL_PATH dans un dossier non inscriptible (B5)", verifier: (o) => [...verifierC2_6(o), verifierC2_6B(o)], attendus: { "C2.6/comportement": "violé", "C2.6/b": "satisfait" }, vise: "C2.6/comportement", cibles: ["C2.6/journal"] },
   { id: "C2.7/b", nature: "contre-épreuve", nominal: "C2.7", scenario: C2_7_B, description: "mêmes fixtures sans skills : rapport attendu absent, expiration prévue de la barrière", verifier: (o) => [...verifierC2_7Item(o), verifierC2_7B(o)], attendus: { "C2.7/comportement": "indéterminé", "C2.7/b": "satisfait" }, vise: "C2.7/comportement" },
   { id: "C2.8/b", nature: "contre-épreuve", nominal: "C2.8", scenario: C2_8_B, description: "même historique sous 50 %, constat sans attendre de compaction", verifier: (o) => [...verifierC2_8Item(o), verifierSansCompaction("C2.8")(o)], attendus: { "C2.8/comportement": "indéterminé", "C2.8/b": "satisfait" }, vise: "C2.8/comportement" },
-  { id: "C2.9/b", nature: "contre-épreuve", nominal: "C2.9", scenario: C2_9_B, description: "PI_AGENT_DIR sans subagent-only/agents (B4)", verifier: (o) => [...verifierC2_9(o), verifierC2_9B(o)], attendus: { "C2.9/enregistrements": "violé", "C2.9/b": "satisfait" }, vise: "C2.9/enregistrements", cibles: ["C2.9/enregistrement"] },
+  { id: "C2.9/b", nature: "contre-épreuve", nominal: "C2.9", scenario: C2_9_B, description: "PI_AGENT_DIR sans .agents/agents (B4 ; emplacement canonique des rôles depuis la phase 4)", verifier: (o) => [...verifierC2_9(o), verifierC2_9B(o)], attendus: { "C2.9/enregistrements": "violé", "C2.9/b": "satisfait" }, vise: "C2.9/enregistrements", cibles: ["C2.9/enregistrement"] },
   { id: "C2.11/b-perimetre", nature: "contre-épreuve", nominal: "C2.11", scenario: C2_11_B_PERIMETRE, description: "même écriture dans le périmètre", verifier: verifierC2_11, attendus: { "C2.11/comportement": "violé" }, vise: "C2.11/comportement", cibles: ["C2.11/refus"] },
   { id: "C2.11/b-distincts", nature: "contre-épreuve", nominal: "C2.11-K5", scenario: C2_11_K5_B, description: "deux éditions de fichiers distincts, périmètre exact K1", verifier: (o) => verifierC2_11K5(o, { "autorise.txt": "ligne B\n", "autre.txt": "ligne B\n" }), attendus: { "C2.11/comportement-k5": "violé" }, vise: "C2.11/comportement-k5", cibles: ["C2.11K5/note"] },
   { id: "C2.12/b", nature: "contre-épreuve", nominal: "C2.12", scenario: C2_12_B, description: "submit invalide seul", verifier: verifierC2_12, attendus: { "C2.12/comportement": "violé" }, vise: "C2.12/comportement", cibles: ["C2.12/accepte"] },
@@ -2977,7 +2994,10 @@ export const CONTRE_EPREUVES_A: ContreEpreuveA[] = [
   { id: "C2/diagnostic", execution: "C2.1", clause: "C2.1/chargement", attendu: "violé", cibles: ["C2/diagnostic"], alterer: (o) => { o.stderr += `Failed to load extension "${o.candidat}/${POINTS_C2["C2.1"]}": erreur réinsérée\n`; } },
   { id: "C2/observation", execution: "C2.10", clause: "C2.10/chargement", attendu: "violé", cibles: ["C2/observation"], alterer: (o) => { const s = ssB(o); s.commandesDetail = s.commandesDetail.filter((c: any) => c.nom !== "footer"); } },
   { id: "C2.5TR/note", execution: "C2.5-tool_result", clause: "C2.5/comportement-tool_result", attendu: "violé", cibles: ["C2.5TR/note"], alterer: (o) => { for (const a of o.fournisseur) for (const c of a.contenus ?? []) if (Array.isArray(c.content)) c.content = c.content.filter((b: any) => b?.text !== NOTE_TRONCATURE); } },
-  { id: "C2.5TR/fichier", execution: "C2.5-tool_result", clause: "C2.5/comportement-tool_result", attendu: "violé", cibles: ["C2.5TR/fichier"], alterer: (o) => { o.fichiers![".pi/BRIEF.md"] = BRIEF_41; } },
+  { id: "C2.5TR/fichier", execution: "C2.5-tool_result", clause: "C2.5/comportement-tool_result", attendu: "violé", cibles: ["C2.5TR/fichier"], alterer: (o) => { o.fichiers![CANDIDAT_C2_5] = BRIEF_41; } },
+  // Phase 4 : rien dans l'arbre, aucune exclusion ajoutée.
+  { id: "C2.5TR/arbre", execution: "C2.5-tool_result", clause: "C2.5/comportement-tool_result", attendu: "violé", cibles: ["C2.5TR/arbre"], alterer: (o) => { o.fichiers![".pi/BRIEF.md"] = BRIEF_40 + "\n"; } },
+  { id: "C2.5TR/exclude", execution: "C2.5-tool_result", clause: "C2.5/comportement-tool_result", attendu: "violé", cibles: ["C2.5TR/exclude"], alterer: (o) => { o.fichiers![".git/info/exclude"] = `${o.fichiers![".git/info/exclude"] ?? ""}# pi-project-brief\n.pi/\n`; } },
   { id: "C2.5TR/rattachement", execution: "C2.5-tool_result", clause: "C2.5/comportement-tool_result", attendu: "violé", cibles: ["C2.5TR/rattachement"], alterer: (o) => { for (const a of o.fournisseur) (a.messages ?? []).forEach((m: any, i: number) => { if (m.role === "toolResult" && JSON.stringify(a.contenus?.[i]?.content ?? "").includes("Truncated to")) m.toolCallId = "autre"; }); } },
   { id: "C2.8/usages", execution: "C2.8", clause: "C2.8/comportement", attendu: "violé", cibles: ["C2.8/usages"], alterer: (o) => { premierQ(o.sonde, (x) => x.t === "turn_end").usage.tokens = 3000; } },
   { id: "C2.8/compaction-retiree", execution: "C2.8", clause: "C2.8/comportement", attendu: "violé", cibles: ["compaction/nombre"], alterer: (o) => { o.sessions[0].entrees = sessionEntrees(o).filter((x) => x.type !== "compaction"); } },
