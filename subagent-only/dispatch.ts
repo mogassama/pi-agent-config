@@ -23,6 +23,7 @@ import { envelopeCounts, reviewAction, type EnvelopeCounts, type ReviewAction } 
 import { changedBetween, treeState } from "./tree.js";
 import { envelopeStrings } from "./envelope/read.js";
 import { buildSpawnPlan, type BuildContext } from "./spawn-args.js";
+import { FORME_ARTEFACT } from "./lignee.ts";
 import {
   batchLifecycle,
   markProgress,
@@ -247,6 +248,11 @@ export interface DispatchOptions {
   seq?: number;
   /** Directory for full envelopes, relative to the project. */
   artifactDir?: string;
+  /**
+   * Phase 5 : l'artefact auquel cette délégation répond, dérivé par l'appelant
+   * (`parentArtifactDe`, lignee.ts). Absent vaut `null` dans l'artefact.
+   */
+  parentArtifact?: string | null;
   /** Path to the pi executable. */
   piPath?: string;
   signal?: AbortSignal;
@@ -427,14 +433,17 @@ async function runOnce(
     artifact,
     JSON.stringify(
       {
+        forme: FORME_ARTEFACT,
         runId: opts.ctx.runId,
         role: agent.name,
+        parentArtifact: opts.parentArtifact ?? null,
         model,
         task,
         turns: state.turns,
         durationMs: Date.now() - startedAt,
         usage: state.usage,
         injectedTokens: plan.estimatedInputTokens,
+        skills: plan.skillsInjectees,
         exitCode: code,
         failure: failure ?? null,
         providerError: state.providerError,

@@ -4050,5 +4050,140 @@
     "file": "extensions/pi-session-journal/publication.ts",
     "find": "  if (r.code !== 0 || !r.out.trim()) return { ok: false, raison: \"chemin des crochets illisible : contenu du commit non garanti\" };",
     "replace": "  if (r.code !== 0 || !r.out.trim()) return { ok: true, crochets: [] };"
+  },
+  {
+    "test": "L0 COUV P5-L1 — un reviewer répond au dernier writer qui a changé l'arbre, pas à un scout ni à un writer sans écriture",
+    "file": "subagent-only/lignee.ts",
+    "find": "      if (!d.readOnly && d.changedFiles.length > 0) return d.artifact ?? null;",
+    "replace": "      if (!d.readOnly) return d.artifact ?? null;"
+  },
+  {
+    "test": "L0 COUV P5-L2 — une revue après une écriture inline de l'orchestrateur a un parent nul, jamais inventé",
+    "file": "subagent-only/lignee.ts",
+    "find": "      if (!d.readOnly && d.changedFiles.length > 0) return d.artifact ?? null;",
+    "replace": "      if (!d.readOnly && d.changedFiles.length > 0) return d.artifact ?? vue.find((x) => x.artifact)?.artifact ?? null;"
+  },
+  {
+    "test": "L0 COUV P5-L3 — un writer relancé répond à la revue non approuvée qui le précède immédiatement",
+    "file": "subagent-only/lignee.ts",
+    "find": "d.verdict && REVUES_NON_APPROUVEES.has(d.verdict)) return",
+    "replace": "d.verdict && true) return"
+  },
+  {
+    "test": "L0 COUV P5-L4 — un rôle en lecture autre que reviewer n'a pas de parent",
+    "file": "subagent-only/lignee.ts",
+    "find": "  if (role === \"reviewer\") {",
+    "replace": "  if (role === \"reviewer\" || readOnly) {"
+  },
+  {
+    "test": "L0 COUV P5-S1 — chaque skill relevée porte l'empreinte exacte de la tranche passée à pi et celle de son fichier source",
+    "file": "subagent-only/spawn-args.ts",
+    "find": "skillsInjectees.push(skillInjectee(skill, \"domain\", agent.sliceMode, readFileSync(chemin, \"utf-8\"), slice.text));",
+    "replace": "skillsInjectees.push(skillInjectee(skill, \"domain\", agent.sliceMode, readFileSync(chemin, \"utf-8\"), slice.text + \" \"));"
+  },
+  {
+    "test": "L0 COUV P5-S2 — une skill déclarée dont la tranche est vide n'est pas injectée, donc absente du relevé",
+    "file": "subagent-only/spawn-args.ts",
+    "find": "    const slice = sliceSkillFile(chemin, agent.sliceMode);",
+    "replace": "    const slice = sliceSkillFile(chemin, agent.sliceMode); if (!slice.text) skillsInjectees.push(skillInjectee(skill, \"domain\", agent.sliceMode, \"\", \"\"));"
+  },
+  {
+    "test": "L0 COUV P5-S3 — la variante d'une skill change l'empreinte source relevée : la concision se vérifie sur l'artefact",
+    "file": "subagent-only/lignee.ts",
+    "find": "    source_sha256: sha256(source),",
+    "replace": "    source_sha256: sha256(name),"
+  },
+  {
+    "test": "L0 COUV P5-H1 — un artefact historique sans forme ni lignée se lit sans erreur, champs non relevés",
+    "file": "subagent-only/lignee.ts",
+    "find": "  const forme = typeof a.forme === \"number\" ? a.forme : 1;",
+    "replace": "  const forme = typeof a.forme === \"number\" ? a.forme : 2;"
+  },
+  {
+    "test": "L0 COUV P5-H2 — les artefacts historiques de la suite se lisent tous, sans lignée inventée",
+    "file": "subagent-only/lignee.ts",
+    "find": "  const skills = Array.isArray(a.skills) ? (a.skills as SkillInjectee[]) : NON_RELEVE;",
+    "replace": "  const skills = Array.isArray(a.skills) ? (a.skills as SkillInjectee[]) : [];"
+  },
+  {
+    "test": "L0 COUV P5-A1 — l'artefact écrit par dispatch porte forme, parent et skills relevées par le plan",
+    "file": "subagent-only/dispatch.ts",
+    "find": "        parentArtifact: opts.parentArtifact ?? null,",
+    "replace": "        parentArtifact: null,"
+  },
+  {
+    "test": "L0 COUV P5-R1 — le chemin permis va de la levée à la clôture, correction liée et vérification comprises",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "      if (e.auteur !== \"banc\") return \"seul le banc clôt\";",
+    "replace": "      return \"seul le banc clôt\";"
+  },
+  {
+    "test": "L0 COUV P5-R2 — une clôture sans correction liée ou sans vérification est refusée, et le finding reste jugé",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "      if (!e.correction?.trim()) return \"clôture sans correction liée\";",
+    "replace": "      if (false) return \"clôture sans correction liée\";"
+  },
+  {
+    "test": "L0 COUV P5-R3 — les sauts d'état et les retours arrière sont refusés",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "      return `transition ${f.etat} → ${e.vers} refusée`;",
+    "replace": "      return null;"
+  },
+  {
+    "test": "L0 COUV P5-R4 — chaque transition a son auteur : le juge classe, Sol seul juge le hors référence, le banc seul lève et clôt",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "      if (e.auteur !== \"juge\") return \"seul le juge classe\";",
+    "replace": "      if (false) return \"seul le juge classe\";"
+  },
+  {
+    "test": "L0 COUV P5-R5 — un finding non admissible n'est pas jugé ; une classe inconnue n'est pas reçue",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "      if (f.classe === \"non_admissible\") return \"un finding non admissible n'est pas jugé\";",
+    "replace": "      if (false) return \"un finding non admissible n'est pas jugé\";"
+  },
+  {
+    "test": "L0 COUV P5-R6 — un identifiant inconnu, une double levée et un motif vide sont refusés",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "    if (findings.has(e.id)) return `${e.id} déjà levé`;",
+    "replace": "    if (false) return `${e.id} déjà levé`;"
+  },
+  {
+    "test": "L0 COUV P5-R7 — ajout seul : une ligne réécrite ou retirée casse la chaîne, et le registre refuse alors tout ajout",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "    if (e.precedent !== attendu) {",
+    "replace": "    if (false) {"
+  },
+  {
+    "test": "L0 COUV P5-R8 — une troncature de la fin se détecte contre le sceau consigné par le banc",
+    "file": "subagent-only/registre-findings.ts",
+    "find": "  if (sceau !== undefined && sceau !== empreinte)",
+    "replace": "  if (false && sceau !== empreinte)"
+  },
+  {
+    "test": "L0 COUV P5-R10 — une levée depuis un artefact historique sans lignée garde « non relevé », jamais un parent inventé",
+    "file": "subagent-only/lignee.ts",
+    "find": "    : NON_RELEVE;\n",
+    "replace": "    : null;\n"
+  },
+  {
+    "test": "L0 COUV P5-R11 — l'outil bin/findings écrit, rend le sceau, refuse avec le code 2 et vérifie la chaîne",
+    "file": "bin/findings",
+    "find": "  console.error(`REFUS : ${r.refus}`); process.exit(2);",
+    "replace": "  console.error(`REFUS : ${r.refus}`); process.exit(0);"
+  },
+  {
+    "test": "L0 COUV P5-R9 — aucune transition ne clôt une campagne entière : un finding confirmé reste jugé tant que rien ne le clôt",
+    "edits": [
+      {
+        "file": "subagent-only/registre-findings.ts",
+        "find": "      if (!e.correction?.trim()) return \"clôture sans correction liée\";",
+        "replace": "      void 0;"
+      },
+      {
+        "file": "subagent-only/registre-findings.ts",
+        "find": "      if (!e.verification?.trim()) return \"clôture sans vérification de la correction\";",
+        "replace": "      void 0;"
+      }
+    ]
   }
 ]

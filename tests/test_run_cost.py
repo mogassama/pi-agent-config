@@ -27,6 +27,7 @@ import importlib.machinery
 import importlib.util
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -1220,6 +1221,63 @@ class Contexte(unittest.TestCase):
             self.assertIsNone(deleg(c, 1)["masse_attendue"])
             self.assertEqual((w["masse_attendue_connue"], w["masse_attendue_inconnue"], w["masse_observee"]), (0, [1], 350))
             self.assertIn("masse attendue inconnue : #1", sortie)
+
+
+class LigneeForme2(unittest.TestCase):
+    """Phase 5, étape 1 : un artefact de forme 2 (forme, parentArtifact, skills) se lit comme sa forme 1."""
+
+    def test_P5_R1_forme2_meme_lecture(self):
+        with tempfile.TemporaryDirectory() as t:
+            runs1, sessions1 = fixture(t, "revue")
+            code1, sortie1, c1 = contexte_de(t, runs1, sessions1)
+            self.assertEqual(code1, 0, sortie1)
+            t2 = Path(t) / "f2"
+            t2.mkdir()
+            runs2, sessions2 = fixture(t2, "revue")
+            n = 0
+            for p in sorted(runs2.glob("*-[0-9][0-9]-*.json")):
+                a = json.loads(p.read_text(encoding="utf-8"))
+                a.update({"forme": 2, "parentArtifact": None, "skills": [{"name": "python-engineering", "role": "domain",
+                          "mode": "full", "source_sha256": "0" * 64, "sha256": "1" * 64, "octets": 10, "tokens": 2}]})
+                p.write_text(json.dumps(a), encoding="utf-8")
+                n += 1
+            self.assertGreater(n, 0)
+            code2, sortie2, c2 = contexte_de(t2, runs2, sessions2)
+            self.assertEqual(code2, 0, sortie2)
+            self.assertEqual(json.dumps(c1, sort_keys=True).replace(str(Path(t)), "T"),
+                             json.dumps(c2, sort_keys=True).replace(str(t2), "T"))
+
+    def test_P5_R2_subagent_trace_forme2_meme_sortie(self):
+        """subagent-trace lit le flux .jsonl à côté de l'artefact : sa sortie est la même sous les deux formes."""
+        import shutil
+        sorties = []
+        with tempfile.TemporaryDirectory() as t:
+            for forme in (1, 2):
+                d = Path(t) / f"f{forme}"
+                runs = d / ".pi-subagent-runs"
+                shutil.copytree(FX / "revue" / "runs", runs)
+                if forme == 2:
+                    for p in sorted(runs.glob("*-[0-9][0-9]-*.json")):
+                        a = json.loads(p.read_text(encoding="utf-8"))
+                        a.update({"forme": 2, "parentArtifact": None, "skills": []})
+                        p.write_text(json.dumps(a), encoding="utf-8")
+                sortie = []
+                for args in (["--all"], [], [FXRUN]):
+                    r = subprocess.run([sys.executable, str(ROOT / "bin" / "subagent-trace"), *args], cwd=d,
+                                       capture_output=True, text=True)
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    sortie.append(r.stdout.replace(str(d), "D"))
+                sorties.append(sortie)
+        self.assertTrue(any(s.strip() for s in sorties[0]), "PRÉCONDITION — subagent-trace rend une sortie")
+        self.assertEqual(sorties[0], sorties[1])
+
+    def test_P5_R3_pied_de_page_ne_lit_pas_l_artefact(self):
+        """Le pied de page lit l'état publié en mémoire (STATUS_KEY, run-state), jamais l'artefact : la forme ne l'atteint pas."""
+        for rel in ("extensions/subagent-footer/index.ts", "subagent-only/run-state.ts"):
+            src = (ROOT / rel).read_text(encoding="utf-8")
+            for motif in (".pi-subagent-runs", "parentArtifact", "skillsInjectees", "FORME_ARTEFACT", "lireLignee"):
+                self.assertNotIn(motif, src, f"{rel} référence {motif}")
+            self.assertNotRegex(src, r"readFileSync\([^)]*(artifact|artefact|runs)", f"{rel} lit un artefact")
 
 
 if __name__ == "__main__":

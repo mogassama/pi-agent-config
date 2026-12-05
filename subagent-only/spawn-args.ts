@@ -27,6 +27,7 @@ import { sliceSkillFile } from "./slicer.js";
 import { NOTE_COMMANDE_DE_TEST, NOTE_COMMANDE_DECLAREE } from "./test-command.js";
 import { BUILTIN_PROVIDERS, DRAPEAUX, entreesPaquet, extensionLocale, PROVIDER_PACKAGE, racineGit, racineNpm } from "./pi-adapt.ts";
 import { dossierSkills } from "./emplacements.ts";
+import { skillInjectee, type SkillInjectee } from "./lignee.ts";
 
 export interface BuildContext {
   /** ~/.pi/agent */
@@ -96,6 +97,8 @@ export interface SpawnPlan {
   estimatedInputTokens: number;
   /** Reviewer-mode skills injected without a `## Review delta`, if any. */
   withoutDelta: string[];
+  /** Phase 5 : les skills réellement injectées, relevées ici, au point d'injection (lignee.ts). */
+  skillsInjectees: SkillInjectee[];
 }
 
 /**
@@ -386,20 +389,25 @@ export function buildSpawnPlan(agent: AgentDefinition, task: string, ctx: BuildC
 
   // Mechanism before domain: the reviewer must hold the severity definitions
   // before it meets a table that assigns against them.
+  const skillsInjectees: SkillInjectee[] = [];
   for (const skill of agent.mechanism) {
-    const slice = sliceSkillFile(resolveSkill(skill, ctx), "authoring");
+    const chemin = resolveSkill(skill, ctx);
+    const slice = sliceSkillFile(chemin, "authoring");
     if (!slice.text) continue;
     injectedChars += slice.text.length;
     args.push(DRAPEAUX.ajoutPromptSysteme, slice.text);
+    skillsInjectees.push(skillInjectee(skill, "mechanism", "authoring", readFileSync(chemin, "utf-8"), slice.text));
   }
 
   const withoutDelta: string[] = [];
   for (const skill of agent.skills) {
-    const slice = sliceSkillFile(resolveSkill(skill, ctx), agent.sliceMode);
+    const chemin = resolveSkill(skill, ctx);
+    const slice = sliceSkillFile(chemin, agent.sliceMode);
     if (!slice.text) continue;
     if (agent.sliceMode === "full" && !slice.hasDelta) withoutDelta.push(skill);
     injectedChars += slice.text.length;
     args.push(DRAPEAUX.ajoutPromptSysteme, slice.text);
+    skillsInjectees.push(skillInjectee(skill, "domain", agent.sliceMode, readFileSync(chemin, "utf-8"), slice.text));
   }
 
   // The closing instruction is appended here, not left to whoever composed the
@@ -466,6 +474,7 @@ export function buildSpawnPlan(agent: AgentDefinition, task: string, ctx: BuildC
     injectedChars,
     estimatedInputTokens: Math.round((injectedChars / 4) * 0.82),
     withoutDelta,
+    skillsInjectees,
   };
 }
 

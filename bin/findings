@@ -1,0 +1,56 @@
+#!/usr/bin/env -S node --experimental-strip-types --no-warnings
+/**
+ * findings — le registre de findings du banc (phase 5, étape 2). Consultable ; seul le banc écrit.
+ *
+ *   bin/findings voir     <registre> [--sceau <sha256>]       état de chaque finding, et l'intégrité
+ *   bin/findings verifier <registre> [--sceau <sha256>]       code 0 si la chaîne (et le sceau) tiennent
+ *   bin/findings lever    <registre> <levée.json>             ajoute une levée (auteur banc)
+ *   bin/findings classer  <registre> <id> <classe> <motif>    reference | hors_reference | non_admissible (auteur juge)
+ *   bin/findings juger    <registre> <id> confirme|rejete <auteur> <motif>   auteur opus | sol
+ *   bin/findings clore    <registre> <id> <correction> <verification> <motif>   (auteur banc)
+ *
+ * Toute écriture rend l'empreinte du registre après ajout : c'est le sceau que le banc consigne.
+ * Un refus rend le code 2 et n'écrit rien.
+ */
+import { readFileSync } from "node:fs";
+import { ajouter, lire } from "../subagent-only/registre-findings.ts";
+
+const [cmd, registre, ...reste] = process.argv.slice(2);
+const at = new Date().toISOString();
+const option = (nom) => { const i = reste.indexOf(nom); return i >= 0 ? reste[i + 1] : undefined; };
+const finir = (r) => {
+  if (r.ok) { console.log(`ajouté · sceau ${r.empreinte}`); process.exit(0); }
+  console.error(`REFUS : ${r.refus}`); process.exit(2);
+};
+
+if (!cmd || !registre) { console.error("usage : voir via l'en-tête de bin/findings"); process.exit(1); }
+
+switch (cmd) {
+  case "voir":
+  case "verifier": {
+    const l = lire(registre, option("--sceau"));
+    if (cmd === "voir") {
+      for (const [id, f] of l.findings) {
+        const v = f.levee;
+        console.log(`${id}\t${f.etat}${f.classe ? `/${f.classe}` : ""}\t${v.harnais}\t${v.cas}\t${v.severite}\t${v.confiance}\t${v.localisation}`);
+      }
+    }
+    console.log(`${l.findings.size} finding(s) · ${l.evenements.length} événement(s) · empreinte ${l.empreinte}`);
+    for (const e of l.erreurs) console.error(`ERREUR : ${e}`);
+    process.exit(l.erreurs.length > 0 ? 3 : 0);
+  }
+  case "lever":
+    finir(ajouter(registre, { ...JSON.parse(readFileSync(reste[0], "utf-8")), type: "levée", at, auteur: "banc" }));
+  case "classer":
+    finir(ajouter(registre, { type: "transition", id: reste[0], de: "levé", vers: "classé", classe: reste[1], at, auteur: "juge", motif: reste[2] ?? "" }));
+  case "juger": {
+    const vers = reste[1] === "confirme" ? "jugé-confirmé" : reste[1] === "rejete" ? "jugé-rejeté" : null;
+    if (!vers) { console.error("REFUS : confirme ou rejete"); process.exit(2); }
+    finir(ajouter(registre, { type: "transition", id: reste[0], de: "classé", vers, at, auteur: reste[2], motif: reste[3] ?? "" }));
+  }
+  case "clore":
+    finir(ajouter(registre, { type: "transition", id: reste[0], de: "jugé-confirmé", vers: "clos", at, auteur: "banc",
+      correction: reste[1], verification: reste[2], motif: reste[3] ?? "" }));
+  default:
+    console.error(`commande inconnue : ${cmd}`); process.exit(1);
+}

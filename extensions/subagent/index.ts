@@ -20,6 +20,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { loadAgents } from "../../subagent-only/agents.js";
 import { dossierRoles } from "../../subagent-only/emplacements.js";
 import { dispatch, type RunResult } from "../../subagent-only/dispatch.js";
+import { parentArtifactDe, type Lien } from "../../subagent-only/lignee.ts";
 import {
   commandeDeTestDuFichierDetail, commandeEtablie, decisionCommandeDeclaree, type CommandeRetenue, type DecisionCommandeDeclaree,
 } from "../../subagent-only/test-command.js";
@@ -505,8 +506,20 @@ interface Delegation {
   readOnly: boolean;
   /** Paths the delegation wrote. Empty for a read-only role, and for a writer that changed nothing. */
   changedFiles: string[];
+  /** Phase 5 : rôle d'enveloppe, nom de l'artefact et verdict, pour la lignée (lignee.ts). */
+  role?: string;
+  artifact?: string;
+  verdict?: string;
 }
 const HISTORY: Delegation[] = [];
+
+/** Phase 5 : la vue de lignée d'une séquence de délégations (lignee.ts). */
+function lienDe(vue: readonly Delegation[]): Lien[] {
+  return vue.map((d) => ({
+    role: d.role ?? d.agent, readOnly: d.readOnly, produced: d.produced, changedFiles: d.changedFiles,
+    ...(d.artifact ? { artifact: d.artifact } : {}), ...(d.verdict ? { verdict: d.verdict } : {}),
+  }));
+}
 
 /**
  * Q-P2-9 (`e1901916…` § 4.1) : le run sous lequel `HISTORY` et `SCOUT_CALLS` ont été accumulés.
@@ -6312,6 +6325,7 @@ export default function (pi: ExtensionAPI) {
                   if (refusTransmis) throw new Error(refusTransmis.content[0].text);
                 }
                 const result = await dispatch(effective, `${pkg.text}${candidate.task}`, {
+                  parentArtifact: parentArtifactDe(agent.envelopeRole ?? agent.name, isReadOnly(agent.tools), lienDe(HISTORY.filter((d) => d.laneId === lane.laneId))),
                   ctx: {
                     agentDir: AGENT_DIR, selfDir: SELF_DIR, runId: RUN_ID, cwd: lane.cwd,
                     testCommand: contrat.etablie,
@@ -6343,6 +6357,9 @@ export default function (pi: ExtensionAPI) {
                   produced: !result.failure,
                   changedFiles: result.changedFiles ?? [],
                   readOnly: isReadOnly(agent.tools),
+                  role: agent.envelopeRole ?? agent.name,
+                  artifact: basename(result.artifact),
+                  verdict: result.verdict,
                 });
                 // La violation, observée et durable avant toute porte (C3.1, Q7).
                 enregistrerViolations(lane, seq, agent.name, lease, tlAvant);
@@ -6525,11 +6542,15 @@ export default function (pi: ExtensionAPI) {
           const refusTransmis = conserverTransmis(seqs[0], { agent: String(params.agent), unit, test_contract: contrat.trace });
           if (refusTransmis) return refusTransmis;
         }
+        // Phase 5 : un parent pour tout le lot, lu avant le départ (lignee.ts).
+        const parentDuLot = parentArtifactDe(agent.envelopeRole ?? agent.name, isReadOnly(agent.tools),
+          lienDe(lane ? HISTORY.filter((d) => d.laneId === lane.laneId) : HISTORY));
         let results: RunResult[];
         try {
           const settled = await Promise.allSettled(
             tasks.map((t, i) =>
               dispatch(effective, t, {
+                parentArtifact: parentDuLot,
                 ctx: {
                   agentDir: AGENT_DIR,
                   selfDir: SELF_DIR,
@@ -6613,6 +6634,9 @@ export default function (pi: ExtensionAPI) {
             produced: !r.failure,
             readOnly: isReadOnly(agent.tools),
             changedFiles: r.changedFiles ?? [],
+            role: agent.envelopeRole ?? agent.name,
+            artifact: basename(r.artifact),
+            verdict: r.verdict,
           });
         }
         /*
